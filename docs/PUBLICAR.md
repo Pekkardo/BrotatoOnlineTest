@@ -1,0 +1,81 @@
+# Publicar DonarMod en el Steam Workshop
+
+DonarMod es esta versión del mod online con la opción de donar ítems. Se publica como
+un ítem propio del Workshop con el id interno `DonarMod-BrotatoOnline`. El código del
+repo conserva el id original (`six666-BrotatoOnline`) para que traer cambios del mod
+original siga siendo simple; el renombre se hace solo al armar el zip.
+
+## Requisitos
+
+- La cuenta de Steam que publica tiene que haber gastado al menos USD 5 (requisito de
+  Steam para subir contenido al Workshop).
+- Python 3 para armar el zip.
+
+## 1. Armar el zip
+
+```powershell
+python tools/build_workshop_zip.py --version 1.0.0
+```
+
+Genera `dist/DonarMod-BrotatoOnline.zip` con `mods-unpacked/DonarMod-BrotatoOnline/`
+adentro. Subí la versión en cada publicación (`1.0.1`, `1.1.0`...): el ModLoader solo
+acepta el formato `X.Y.Z`.
+
+## 2. Abrir el subidor
+
+El subidor oficial es `GodotWorkshopUtility.exe`, en la carpeta del juego, y **se abre
+desde Steam** (con doble clic no funciona). Según la guía de modding de Brotato en
+Steam: clic derecho en Brotato → Propiedades → Betas → rama `modding`; al iniciar el
+juego desde Steam aparece la opción del subidor. Después de publicar, volvé a la rama
+normal.
+
+## 3. Publicar
+
+1. Título `DonarMod`, la descripción de abajo, una imagen cuadrada de vista previa y el
+   zip de `dist/`.
+2. Steam lo publica **Oculto**: en la página del ítem cambiá la visibilidad a
+   **Solo amigos**.
+3. Para actualizarlo, en el subidor indicá el ID del ítem ya publicado (el número de
+   `...filedetails/?id=NUMERO`).
+
+## 4. Qué tienen que hacer tus amigos
+
+1. Suscribirse al ítem desde el enlace.
+2. En el menú Mods de Brotato, **desactivar Brotato Online oficial**. Si están los dos
+   activos, DonarMod no arranca (queda un error en el log del ModLoader).
+3. Todos con la misma versión de DonarMod. Si alguien entra con el oficial, el juego
+   avisa que el protocolo de red es distinto.
+
+## 5. Probar la donación
+
+En la tienda, con el foco en un ítem de tu tienda, **mantené G** (teclado) o
+**Select/Back** (mando). Con 3 o 4 jugadores, un toque corto cambia el destinatario.
+El popup del ítem muestra a quién se lo das o por qué no se puede.
+
+## Por qué no hay instalación manual
+
+En la versión de Steam, el ModLoader de Brotato solo carga los ítems del Workshop a los
+que estás suscrito: un zip copiado a otra carpeta no se carga.
+
+## Descripción para la página del Workshop
+
+```text
+[h1]DonarMod[/h1]
+Versión [b]no oficial[/b] de Brotato Online que agrega una opción para [b]donar ítems de la tienda[/b] a otro jugador: vos pagás y el ítem va al inventario de tu amigo.
+
+[h2]Cómo se usa[/h2]
+[list]
+[*]En la tienda, con el foco en un ítem de tu tienda, mantené [b]G[/b] (teclado) o [b]Select/Back[/b] (mando).
+[*]Con 3 o 4 jugadores, un toque corto cambia a quién se lo das.
+[*]El aviso del ítem muestra a quién se lo das o por qué no se puede (oro, lugar para armas, restricciones del personaje).
+[/list]
+
+[h2]Importante[/h2]
+[list]
+[*]Desactivá Brotato Online oficial: no pueden estar los dos activos.
+[*]Todos los jugadores de la partida tienen que usar DonarMod, en la misma versión.
+[/list]
+
+[h2]Créditos[/h2]
+Basado en Brotato Online de six666 ([url=https://steamcommunity.com/sharedfiles/filedetails/?id=3741034628]Workshop[/url], [url=https://github.com/xx666zz/BrotatoOnline]GitHub[/url]), con licencia GPL-3.0. El código fuente va incluido en el mod.
+```

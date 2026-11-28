@@ -1,0 +1,3 @@
+# Zips armados por tools/build_workshop_zip.py
+dist/
+__pycache__/

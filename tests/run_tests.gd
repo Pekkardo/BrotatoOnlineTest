@@ -6,7 +6,8 @@ extends SceneTree
 # tests/run_tests.ps1 lo hace solo.
 
 const SUITES = [
-	["test_shop_donate_rules.gd", "../scripts/shop_donate_rules.gd"]
+	["test_shop_donate_rules.gd", "../scripts/shop_donate_rules.gd"],
+	["test_fork_guard.gd", "../scripts/fork_guard.gd"]
 ]
 
 

@@ -34,6 +34,9 @@ func _init() -> void:
 	# Aviso de "Donar" en el popup del ítem de la tienda coop.
 	ModLoaderMod.install_script_extension(mod_dir_path.plus_file("extensions/coop_item_popup_donate_hint.gd"))
 	ModLoaderMod.install_script_extension(mod_dir_path.plus_file("extensions/coop_upgrade_focus.gd"))
+	# Nombre del mod en el menú de mods del juego.
+	ModLoaderMod.install_script_extension(mod_dir_path.plus_file("extensions/mod_list_display_name.gd"))
+	ModLoaderMod.install_script_extension(mod_dir_path.plus_file("extensions/mod_info_display_name.gd"))
 	_install_pause_menu_focus_safe_extension()
 	_install_utils_online_manual_aim_extension()
 	ModLoaderMod.install_script_extension(mod_dir_path.plus_file("extensions/progress_data_removed_players.gd"))

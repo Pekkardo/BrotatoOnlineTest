@@ -1,9 +1,14 @@
-# Publicar DonarMod en el Steam Workshop
+# Publicar Be My Saviour en el Steam Workshop
 
-DonarMod es esta versión del mod online con la opción de donar ítems. Se publica como
-un ítem propio del Workshop con el id interno `DonarMod-BrotatoOnline`. El código del
-repo conserva el id original (`six666-BrotatoOnline`) para que traer cambios del mod
-original siga siendo simple; el renombre se hace solo al armar el zip.
+Be My Saviour (antes DonarMod) es esta versión del mod online con la opción de donar
+ítems. Se publica como un ítem propio del Workshop con el id interno
+`DonarMod-BrotatoOnline`. El código del repo conserva el id original
+(`six666-BrotatoOnline`) para que traer cambios del mod original siga siendo simple; el
+renombre se hace solo al armar el zip.
+
+El id interno no cambia con el nombre: el ModLoader no admite espacios en el id y, si
+cambiara, el juego lo tomaría como otro mod. El menú Mods del juego muestra igual
+"Be My Saviour" (`scripts/mod_display_name.gd`).
 
 ## Requisitos
 
@@ -39,15 +44,15 @@ El subidor tiene tres campos y una lista de tags; no pide título ni descripció
    vez; para actualizarlo, el número de `...filedetails/?id=NUMERO`.
 4. Tags: `Utilities` y `New Mechanics`.
 5. Upload. Anotá el ID que muestra el registro de la derecha.
-6. En la página del ítem en Steam: poné el título `DonarMod`, pegá la descripción de
-   abajo y cambiá la visibilidad de **Oculto** a **Solo amigos**.
+6. En la página del ítem en Steam: poné el título `Be My Saviour`, pegá la descripción
+   de abajo y cambiá la visibilidad de **Oculto** a **Solo amigos**.
 
 ## 4. Qué tienen que hacer tus amigos
 
 1. Suscribirse al ítem desde el enlace.
 2. En el menú Mods de Brotato, **desactivar Brotato Online oficial**. Si están los dos
-   activos, DonarMod no arranca (queda un error en el log del ModLoader).
-3. Todos con la misma versión de DonarMod. Si alguien entra con el oficial, el juego
+   activos, Be My Saviour no arranca (queda un error en el log del ModLoader).
+3. Todos con la misma versión de Be My Saviour. Si alguien entra con el oficial, el juego
    avisa que el protocolo de red es distinto.
 
 ## 5. Probar la donación
@@ -76,6 +81,8 @@ El subidor tiene tres campos y una lista de tags; no pide título ni descripció
    desuscribirse y volver a suscribirse.
 4. Todos tienen que tener la misma versión: si cambió el protocolo de red, el juego
    avisa al unirse que el protocolo es distinto.
+5. El título y la descripción se editan en la página del ítem en Steam; el subidor no
+   los toca.
 
 ## Por qué no hay instalación manual
 
@@ -85,7 +92,7 @@ que estás suscrito: un zip copiado a otra carpeta no se carga.
 ## Descripción para la página del Workshop
 
 ```text
-[h1]DonarMod[/h1]
+[h1]Be My Saviour[/h1]
 Versión [b]no oficial[/b] de Brotato Online que agrega una opción para [b]donar ítems[/b] a otro jugador, desde la tienda (vos pagás y el ítem va al inventario de tu amigo) o desde las cajas de fin de oleada.
 
 [h2]Cómo se usa[/h2]
@@ -99,7 +106,7 @@ Versión [b]no oficial[/b] de Brotato Online que agrega una opción para [b]dona
 [h2]Importante[/h2]
 [list]
 [*]Desactivá Brotato Online oficial: no pueden estar los dos activos.
-[*]Todos los jugadores de la partida tienen que usar DonarMod, en la misma versión.
+[*]Todos los jugadores de la partida tienen que usar Be My Saviour, en la misma versión.
 [/list]
 
 [h2]Créditos[/h2]

@@ -31,12 +31,16 @@ normal.
 
 ## 3. Publicar
 
-1. Título `DonarMod`, la descripción de abajo, una imagen cuadrada de vista previa y el
-   zip de `dist/`.
-2. Steam lo publica **Oculto**: en la página del ítem cambiá la visibilidad a
-   **Solo amigos**.
-3. Para actualizarlo, en el subidor indicá el ID del ítem ya publicado (el número de
-   `...filedetails/?id=NUMERO`).
+El subidor tiene tres campos y una lista de tags; no pide título ni descripción:
+
+1. Primer campo: el zip de `dist/`.
+2. Segundo campo: una imagen de vista previa (obligatoria la primera vez).
+3. Tercer campo: el **ID del ítem del Workshop**. **Vacío** para publicarlo por primera
+   vez; para actualizarlo, el número de `...filedetails/?id=NUMERO`.
+4. Tags: `Utilities` y `New Mechanics`.
+5. Upload. Anotá el ID que muestra el registro de la derecha.
+6. En la página del ítem en Steam: poné el título `DonarMod`, pegá la descripción de
+   abajo y cambiá la visibilidad de **Oculto** a **Solo amigos**.
 
 ## 4. Qué tienen que hacer tus amigos
 

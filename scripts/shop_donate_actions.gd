@@ -13,6 +13,7 @@ extends Node
 
 const Rules = preload("res://mods-unpacked/six666-BrotatoOnline/scripts/shop_donate_rules.gd")
 const CrateDonate = preload("res://mods-unpacked/six666-BrotatoOnline/scripts/crate_donate_actions.gd")
+const DonateHint = preload("res://mods-unpacked/six666-BrotatoOnline/scripts/donate_hint.gd")
 
 const ACTION = "shop_donate"
 const RECEIVE_DELTA = "shop_donate_receive"
@@ -22,21 +23,19 @@ const DONATE_JOY_BUTTON = JOY_SELECT
 const HOLD_MSEC = 700
 const HINT_META = "bo_donate_hint"
 const HINT_NODE_NAME = "BrotatoOnlineDonateHint"
-const HINT_FONT_PATH = "res://resources/fonts/actual/base/font_very_smallest_text.tres"
-const HINT_COLOR = Color(1, 1, 1, 1)
-const HINT_BLOCKED_COLOR = Color(1, 0.6, 0.6, 1)
 
 var _chosen_receiver = {}
 var _press_state = {}
+var _hold_bar = {}
 var _input_ready = false
-var _hint_font = null
 var _crate = CrateDonate.new()
+var _hint = DonateHint.new()
 
 
 func _ready() -> void:
 	_crate.donate = self
-	if ResourceLoader.exists(HINT_FONT_PATH):
-		_hint_font = load(HINT_FONT_PATH)
+	_hint.input_action = INPUT_ACTION
+	_hint.key_text = OS.get_scancode_string(DONATE_KEY)
 
 
 func is_action(action_type: String) -> bool:
@@ -55,6 +54,7 @@ func _process(_delta: float) -> void:
 	var on_shop = manager._is_valid_shop_node(scene)
 	if RunData.get_player_count() < 2 or not (on_shop or _crate.is_screen_active(manager)):
 		_press_state.clear()
+		_hold_bar.clear()
 		return
 	_ensure_input_actions()
 	for donor in _get_local_donor_indices(manager):
@@ -62,6 +62,34 @@ func _process(_delta: float) -> void:
 		_poll_donor_input(manager, scene, index, on_shop)
 		if not on_shop:
 			_crate.refresh_hint(manager, index, _get_receiver(index))
+		_update_hold_bar(manager, scene, index, on_shop)
+
+
+# La barra del aviso solo se toca mientras se mantiene la tecla y al soltarla.
+func _update_hold_bar(manager, scene: Node, donor: int, on_shop: bool) -> void:
+	var progress = get_hold_progress(donor)
+	if progress <= 0.0 and float(_hold_bar.get(donor, 0.0)) <= 0.0:
+		return
+	_hold_bar[donor] = progress
+	_hint.set_progress(_get_hint_box(manager, scene, donor, on_shop), progress)
+
+
+# Cuánto se mantuvo apretada la tecla, para la barra del aviso (0 si no se está donando).
+func get_hold_progress(donor: int) -> float:
+	var state = _press_state.get(donor, null)
+	if state == null or bool(state["fired"]):
+		return 0.0
+	return Rules.hold_progress(OS.get_ticks_msec() - int(state["start_msec"]), HOLD_MSEC)
+
+
+func _get_hint_box(manager, scene: Node, donor: int, on_shop: bool):
+	if not on_shop:
+		return _crate.get_hint_box(manager, donor)
+	var popup = scene._get_item_popup(donor) if scene.has_method("_get_item_popup") else null
+	if not manager._is_live_ref(popup) or not popup.has_meta(HINT_META):
+		return null
+	var box = popup.get_meta(HINT_META)
+	return box if is_instance_valid(box) else null
 
 
 # Las acciones de input del coop son por dispositivo ("accion_<dispositivo>"). El juego
@@ -330,29 +358,25 @@ func apply_client_state(shop: Node, state: Dictionary) -> void:
 # --- Aviso en el popup del ítem ---------------------------------------------------
 
 func refresh_hint(popup, shop_item) -> void:
-	var label = _get_or_create_hint(popup)
-	if label == null:
+	var box = _get_or_create_hint(popup)
+	if box == null:
 		return
 	var manager = _get_manager()
 	var donor = int(popup.player_index)
 	if manager == null or RunData.get_player_count() < 2 or not _get_local_donor_indices(manager).has(donor):
-		label.hide()
+		_hint.hide_box(box)
 		return
 	var receiver = _get_receiver(donor)
 	var reason = get_block_reason(manager, donor, receiver, shop_item)
 	if reason == Rules.REASON_INACTIVE_ITEM or reason == Rules.REASON_NO_RECEIVER:
-		label.hide()
+		_hint.hide_box(box)
 		return
-	label.text = _build_hint_text(manager, donor, receiver, reason)
-	label.modulate = get_hint_color(reason == Rules.ALLOWED)
-	label.show()
+	show_hint_state(box, donor, build_hint_state(manager, donor, receiver, reason))
 
 
 func hide_hint(popup) -> void:
 	if popup.has_meta(HINT_META):
-		var label = popup.get_meta(HINT_META)
-		if is_instance_valid(label):
-			label.hide()
+		_hint.hide_box(popup.get_meta(HINT_META))
 
 
 func _refresh_focused_hint(manager, shop: Node, donor: int) -> void:
@@ -367,46 +391,45 @@ func _get_or_create_hint(popup):
 		var existing = popup.get_meta(HINT_META)
 		if is_instance_valid(existing):
 			return existing
-	var anchor = popup.get("_coop_dismantle_hint")
-	if anchor == null or not is_instance_valid(anchor) or anchor.get_parent() == null:
-		return null
-	var label = make_hint_label(HINT_NODE_NAME)
-	var parent = anchor.get_parent()
-	parent.add_child(label)
-	parent.move_child(label, anchor.get_index() + 1)
-	popup.set_meta(HINT_META, label)
-	return label
+	var box = create_hint(popup.get("_coop_dismantle_hint"), HINT_NODE_NAME)
+	if box != null:
+		popup.set_meta(HINT_META, box)
+	return box
 
 
-func get_hint_color(allowed: bool) -> Color:
-	return HINT_COLOR if allowed else HINT_BLOCKED_COLOR
+# Aviso con la escena de avisos del juego (donate_hint.gd); también lo usan las cajas.
+func create_hint(anchor, node_name: String):
+	return _hint.create(anchor, node_name)
 
 
-func make_hint_label(node_name: String) -> Label:
-	var label = Label.new()
-	label.name = node_name
-	label.autowrap = true
-	if _hint_font != null:
-		label.add_font_override("font", _hint_font)
-	return label
+func show_hint_state(box, donor: int, state: Dictionary) -> void:
+	_hint.show_state(box, donor, state)
 
 
-func _build_hint_text(manager, donor: int, receiver: int, reason: String) -> String:
-	var key = _get_input_label(donor)
+func hide_hint_box(box) -> void:
+	_hint.hide_box(box)
+
+
+# Textos del aviso; {key} queda para el ícono de la tecla.
+func build_hint_state(manager, donor: int, receiver: int, reason: String) -> Dictionary:
 	var receiver_name = _get_player_label(manager, receiver)
-	var text = ""
-	if reason == Rules.ALLOWED:
-		text = _tr("BO_DONATE_HINT_HOLD").format({"key": key, "name": receiver_name})
-	else:
-		text = _tr("BO_DONATE_HINT_BLOCKED").format({"name": receiver_name, "reason": _tr("BO_DONATE_REASON_" + reason.to_upper())})
+	var state = {
+		"allowed": reason == Rules.ALLOWED,
+		"hold": _tr("BO_DONATE_HINT_HOLD").format({"name": receiver_name}),
+		"blocked": "",
+		"cycle": "",
+		"fallback_key": _get_input_label(donor)
+	}
+	if reason != Rules.ALLOWED:
+		state["blocked"] = _tr("BO_DONATE_HINT_BLOCKED").format({"name": receiver_name, "reason": _tr("BO_DONATE_REASON_" + reason.to_upper())})
 	if RunData.get_player_count() > 2:
-		text += " " + _tr("BO_DONATE_HINT_CYCLE").format({"key": key})
-	return text
+		state["cycle"] = _tr("BO_DONATE_HINT_CYCLE")
+	return state
 
 
 func _get_input_label(donor: int) -> String:
 	if int(CoopService.get_remapped_player_device(donor)) == CoopService.KEYBOARD_REMAPPED_DEVICE_ID:
-		return "[G]"
+		return "[" + OS.get_scancode_string(DONATE_KEY) + "]"
 	return "[" + _tr("BO_DONATE_KEY_GAMEPAD") + "]"
 
 

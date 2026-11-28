@@ -95,3 +95,30 @@ static func weapon_block_reason(weapon: Dictionary, receiver: Dictionary) -> Str
 	if bool(receiver.get("no_duplicates", false)) and bool(receiver.get("has_weapon_family", false)):
 		return REASON_NO_DUPLICATES
 	return ALLOWED if slot_available else REASON_NO_WEAPON_SLOT
+
+
+# --- Aviso ------------------------------------------------------------------------
+
+const KEY_PLACEHOLDER = "{key}"
+# Desde este largo el juego pasa sus avisos a la fuente chica (CoopShopHint.set_text).
+const LONG_HINT_CHARS = 30
+
+
+# Texto con la tecla en el medio ("Mantené {key} para donar"): lo que va antes y
+# después del ícono de la tecla. Sin {key}, todo va antes.
+static func split_key_text(text: String) -> Array:
+	var at = text.find(KEY_PLACEHOLDER)
+	if at < 0:
+		return [text.strip_edges(), ""]
+	return [text.substr(0, at).strip_edges(), text.substr(at + KEY_PLACEHOLDER.length()).strip_edges()]
+
+
+static func is_long_hint(before: String, after: String) -> bool:
+	return before.length() + after.length() >= LONG_HINT_CHARS
+
+
+# Cuánto se llenó la barra del aviso mientras se mantiene la tecla (0 a 1).
+static func hold_progress(elapsed_msec: int, hold_msec: int) -> float:
+	if hold_msec <= 0:
+		return 1.0
+	return clamp(float(elapsed_msec) / float(hold_msec), 0.0, 1.0)

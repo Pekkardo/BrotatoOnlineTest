@@ -1,7 +1,7 @@
 key,text
 BO_DONATE_HINT_HOLD,Mantené {key} para donar a {name}
 BO_DONATE_HINT_BLOCKED,No podés donar a {name}: {reason}
-BO_DONATE_HINT_CYCLE,(tocá {key} para cambiar de jugador)
+BO_DONATE_HINT_CYCLE,Tocá {key} para cambiar de jugador
 BO_DONATE_KEY_GAMEPAD,Select
 BO_DONATE_PLAYER,Jugador {n}
 BO_DONATE_REASON_NOT_ENOUGH_CURRENCY,no te alcanza

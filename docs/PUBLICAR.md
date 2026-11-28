@@ -62,9 +62,12 @@ El subidor tiene tres campos y una lista de tags; no pide título ni descripció
 - **Cajas de fin de oleada:** con una caja abierta, mantené la misma tecla. El otro
   recibe el ítem como si lo hubiera sacado de una caja y vos pasás a la siguiente; no
   cobrás el oro del reciclaje.
-- Con 3 o 4 jugadores, un toque corto cambia el destinatario. El aviso del ítem (en el
-  popup de la tienda o debajo de los botones de la caja) muestra a quién se lo das o por
-  qué no se puede.
+- Con 3 o 4 jugadores, un toque corto cambia el destinatario.
+- El aviso (en el popup de la tienda o debajo de los botones de la caja) tiene el mismo
+  estilo que los avisos del juego: el ícono de la tecla, una barra que se llena mientras
+  la mantenés y a quién se lo das, o por qué no se puede. El juego no trae íconos para G
+  ni para Select: el mod los arma con la tecla del aviso de desmantelar del mismo tipo de
+  control.
 
 ## 6. Actualizar el ítem
 

@@ -120,3 +120,22 @@ func test_caja() -> void:
 	_eq(Rules.crate_block_reason({"showing_item": false, "needs_effect_choice": false}), Rules.REASON_INACTIVE_ITEM, "sin ítem a la vista")
 	_eq(Rules.crate_block_reason({"showing_item": true, "needs_effect_choice": true}), Rules.REASON_UNSUPPORTED_ITEM, "meca con elección de efecto")
 	_eq(Rules.crate_block_reason({}), Rules.REASON_INACTIVE_ITEM, "datos vacíos")
+
+
+func test_texto_con_tecla() -> void:
+	_eq(Rules.split_key_text("Mantené {key} para donar a Ana"), ["Mantené", "para donar a Ana"], "tecla en el medio")
+	_eq(Rules.split_key_text("{key} to donate"), ["", "to donate"], "tecla al principio")
+	_eq(Rules.split_key_text("No podés donar"), ["No podés donar", ""], "sin tecla")
+
+
+func test_aviso_largo() -> void:
+	_eq(Rules.is_long_hint("Mantené", "para donar a Ana"), false, "corto")
+	_eq(Rules.is_long_hint("Mantené", "para donar a Maximiliano Gonzá"), true, "30 letras o más")
+
+
+func test_barra_de_mantener() -> void:
+	_eq(Rules.hold_progress(0, 700), 0.0, "recién apretada")
+	_eq(Rules.hold_progress(350, 700), 0.5, "a la mitad")
+	_eq(Rules.hold_progress(900, 700), 1.0, "pasado el tiempo")
+	_eq(Rules.hold_progress(-10, 700), 0.0, "reloj hacia atrás")
+	_eq(Rules.hold_progress(10, 0), 1.0, "sin tiempo de espera")

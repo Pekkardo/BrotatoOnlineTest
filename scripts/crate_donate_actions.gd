@@ -189,18 +189,22 @@ func refresh_hint(manager, donor: int, receiver: int, force: bool = false) -> vo
 	if pair.empty():
 		return
 	var container = pair[1]
-	var label = _get_or_create_hint(container)
-	if label == null:
+	var box = _get_or_create_hint(container)
+	if box == null:
 		return
 	var reason = get_block_reason(manager, donor, receiver, container)
 	if reason == Rules.REASON_INACTIVE_ITEM or reason == Rules.REASON_NO_RECEIVER:
-		label.hide()
+		donate.hide_hint_box(box)
 		return
-	var text = donate._build_hint_text(manager, donor, receiver, reason)
-	if label.text != text:
-		label.text = text
-	label.modulate = donate.get_hint_color(reason == Rules.ALLOWED)
-	label.show()
+	donate.show_hint_state(box, donor, donate.build_hint_state(manager, donor, receiver, reason))
+
+
+func get_hint_box(manager, donor: int):
+	var pair = _get_ui_and_container(manager, donor)
+	if pair.empty() or not pair[1].has_meta(HINT_META):
+		return null
+	var box = pair[1].get_meta(HINT_META)
+	return box if is_instance_valid(box) else null
 
 
 func _get_or_create_hint(container):
@@ -208,13 +212,7 @@ func _get_or_create_hint(container):
 		var existing = container.get_meta(HINT_META)
 		if is_instance_valid(existing):
 			return existing
-	var anchor = container.get("_ban_button")
-	if anchor == null or not is_instance_valid(anchor) or anchor.get_parent() == null:
-		return null
-	var label = donate.make_hint_label(HINT_NODE_NAME)
-	label.align = Label.ALIGN_CENTER
-	var parent = anchor.get_parent()
-	parent.add_child(label)
-	parent.move_child(label, anchor.get_index() + 1)
-	container.set_meta(HINT_META, label)
-	return label
+	var box = donate.create_hint(container.get("_ban_button"), HINT_NODE_NAME)
+	if box != null:
+		container.set_meta(HINT_META, box)
+	return box

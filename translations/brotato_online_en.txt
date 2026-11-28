@@ -182,7 +182,7 @@ BROTATO_ONLINE_STEAM_VERSION_UNKNOWN,Not provided
 BROTATO_ONLINE_PUBLIC_LOBBY_VERSION_UNKNOWN,Not provided
 BO_DONATE_HINT_HOLD,Hold {key} to donate to {name}
 BO_DONATE_HINT_BLOCKED,Can't donate to {name}: {reason}
-BO_DONATE_HINT_CYCLE,(tap {key} to change player)
+BO_DONATE_HINT_CYCLE,Tap {key} to change player
 BO_DONATE_KEY_GAMEPAD,Select
 BO_DONATE_PLAYER,Player {n}
 BO_DONATE_REASON_NOT_ENOUGH_CURRENCY,you can't afford it

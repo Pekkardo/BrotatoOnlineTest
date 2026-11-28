@@ -8,6 +8,7 @@ extends SceneTree
 const SUITES = [
 	["test_shop_donate_rules.gd", "../scripts/shop_donate_rules.gd"],
 	["test_fork_guard.gd", "../scripts/fork_guard.gd"],
+	["test_key_icon_blank.gd", "../scripts/key_icon_blank.gd"],
 	["test_mod_display_name.gd", "../scripts/mod_display_name.gd"]
 ]
 

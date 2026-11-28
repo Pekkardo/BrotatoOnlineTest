@@ -1,0 +1,85 @@
+extends Reference
+
+# Reglas puras de "Donar" en la tienda: deciden si un jugador puede comprarle a otro
+# el ítem que tiene en su tienda. No usan clases del juego (RunData, Keys, etc.) para
+# poder testearlas fuera de Brotato; shop_donate_actions.gd arma los datos de entrada.
+
+const ALLOWED = ""
+const REASON_NO_RECEIVER = "no_receiver"
+const REASON_INACTIVE_ITEM = "inactive_item"
+const REASON_UNSUPPORTED_ITEM = "unsupported_item"
+const REASON_NOT_ENOUGH_CURRENCY = "not_enough_currency"
+const REASON_ITEM_LIMIT = "item_limit"
+const REASON_WEAPON_TIER = "weapon_tier"
+const REASON_NO_MELEE = "no_melee"
+const REASON_NO_RANGED = "no_ranged"
+const REASON_WEAPONS_LOCKED = "weapons_locked"
+const REASON_NO_DUPLICATES = "no_duplicates"
+const REASON_NO_WEAPON_SLOT = "no_weapon_slot"
+
+
+static func is_valid_receiver(donor: int, receiver: int, player_count: int) -> bool:
+	return player_count >= 2 and donor >= 0 and donor < player_count and receiver >= 0 and receiver < player_count and receiver != donor
+
+
+# Siguiente destinatario en orden circular, salteando al donante. Con current < 0
+# devuelve el primero disponible.
+static func next_receiver(donor: int, current: int, player_count: int) -> int:
+	if player_count < 2 or donor < 0 or donor >= player_count:
+		return -1
+	var candidate = current
+	if candidate < -1 or candidate >= player_count:
+		candidate = -1
+	for _i in range(player_count):
+		candidate = (candidate + 1) % player_count
+		if candidate != donor:
+			return candidate
+	return -1
+
+
+# Destinatario a usar: el elegido si sigue siendo válido, si no el primero disponible.
+static func resolve_receiver(donor: int, chosen: int, player_count: int) -> int:
+	if is_valid_receiver(donor, chosen, player_count):
+		return chosen
+	return next_receiver(donor, -1, player_count)
+
+
+# offer: {"active": bool, "price": int, "is_meca": bool}
+static func offer_block_reason(offer: Dictionary, donor_currency: int) -> String:
+	if not bool(offer.get("active", false)):
+		return REASON_INACTIVE_ITEM
+	# Las armas meca requieren elegir efecto antes de comprar: fuera de la primera versión.
+	if bool(offer.get("is_meca", false)):
+		return REASON_UNSUPPORTED_ITEM
+	if donor_currency < int(offer.get("price", 0)):
+		return REASON_NOT_ENOUGH_CURRENCY
+	return ALLOWED
+
+
+static func item_block_reason(remaining_max_count: int) -> String:
+	return REASON_ITEM_LIMIT if remaining_max_count <= 0 else ALLOWED
+
+
+# Mismo orden de chequeos que la tienda del juego al comprar un arma, pero evaluado
+# contra el receptor.
+# weapon: {"tier": int, "is_melee": bool, "is_ranged": bool, "upgrades_into_tier": int (-1 si no mejora)}
+# receiver: {"min_tier", "max_tier", "no_melee", "no_ranged", "no_duplicates", "lock_current",
+#            "slot_available", "has_combine_candidate", "has_weapon_family"}
+static func weapon_block_reason(weapon: Dictionary, receiver: Dictionary) -> String:
+	var tier = int(weapon.get("tier", 0))
+	var max_tier = int(receiver.get("max_tier", 99))
+	var slot_available = bool(receiver.get("slot_available", false))
+	if tier > max_tier or tier < int(receiver.get("min_tier", 0)):
+		return REASON_WEAPON_TIER
+	if bool(receiver.get("no_melee", false)) and bool(weapon.get("is_melee", false)):
+		return REASON_NO_MELEE
+	if bool(receiver.get("no_ranged", false)) and bool(weapon.get("is_ranged", false)):
+		return REASON_NO_RANGED
+	if bool(receiver.get("lock_current", false)) and not slot_available:
+		return REASON_WEAPONS_LOCKED
+	var upgrades_into_tier = int(weapon.get("upgrades_into_tier", -1))
+	if bool(receiver.get("has_combine_candidate", false)) and not slot_available and upgrades_into_tier >= 0 and upgrades_into_tier <= max_tier:
+		return ALLOWED
+	if bool(receiver.get("no_duplicates", false)) and bool(receiver.get("has_weapon_family", false)):
+		return REASON_NO_DUPLICATES
+	return ALLOWED if slot_available else REASON_NO_WEAPON_SLOT

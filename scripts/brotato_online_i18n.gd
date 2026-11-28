@@ -2,7 +2,9 @@ extends Node
 
 const TRANSLATION_FILES = {
 	"en": "translations/brotato_online_en.txt",
-	"zh": "translations/brotato_online_zh.txt"
+	"zh": "translations/brotato_online_zh.txt",
+	# El español solo trae los textos de "Donar"; el resto cae en inglés.
+	"es": "translations/brotato_online_es.txt"
 }
 
 const I18N_BUILD_MARKER = "i18n-table-retry-v2"
@@ -51,7 +53,11 @@ func get_language_code() -> String:
 	# application and before emitting ProgressData.language_changed().
 	var language = str(TranslationServer.get_locale())
 	language = language.replace("-", "_").strip_edges().to_lower()
-	return "zh" if language.begins_with("zh") else "en"
+	if language.begins_with("zh"):
+		return "zh"
+	if language.begins_with("es"):
+		return "es"
+	return "en"
 
 
 func get_debug_status() -> Dictionary:

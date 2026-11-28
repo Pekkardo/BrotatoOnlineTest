@@ -23,6 +23,8 @@ func _init() -> void:
 	_install_stats_manager_safe_queues_extension()
 	_install_focus_emulator_safe_disconnect_extension()
 	_install_shop_item_lock_event_extension()
+	# Aviso de "Donar" en el popup del ítem de la tienda coop.
+	ModLoaderMod.install_script_extension(mod_dir_path.plus_file("extensions/coop_item_popup_donate_hint.gd"))
 	ModLoaderMod.install_script_extension(mod_dir_path.plus_file("extensions/coop_upgrade_focus.gd"))
 	_install_pause_menu_focus_safe_extension()
 	_install_utils_online_manual_aim_extension()
@@ -145,6 +147,7 @@ func _ready() -> void:
 	_add_script_node("BrotatoOnlinePlayerIdentityManager", "scripts/player_identity_manager.gd", true)
 	_add_upgrade_runtime_sync()
 	_add_menu_sync_manager()
+	_add_script_node("BrotatoOnlineShopDonate", "scripts/shop_donate_actions.gd", true)
 	_add_quick_chat_wheel_manager()
 	_add_online_input_manager()
 	_add_runtime_locator()

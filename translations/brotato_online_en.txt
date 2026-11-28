@@ -180,3 +180,17 @@ BROTATO_ONLINE_STEAM_RESUME_REASSIGNMENT_REQUIRED,"This room is waiting for the 
 BROTATO_ONLINE_STEAM_LAN_VERSION_DETAILS,Local LAN handshake: %s; Remote LAN handshake: %s
 BROTATO_ONLINE_STEAM_VERSION_UNKNOWN,Not provided
 BROTATO_ONLINE_PUBLIC_LOBBY_VERSION_UNKNOWN,Not provided
+BO_DONATE_HINT_HOLD,Hold {key} to donate to {name}
+BO_DONATE_HINT_BLOCKED,Can't donate to {name}: {reason}
+BO_DONATE_HINT_CYCLE,(tap {key} to change player)
+BO_DONATE_KEY_GAMEPAD,Select
+BO_DONATE_PLAYER,Player {n}
+BO_DONATE_REASON_NOT_ENOUGH_CURRENCY,you can't afford it
+BO_DONATE_REASON_UNSUPPORTED_ITEM,mech weapons can't be donated yet
+BO_DONATE_REASON_ITEM_LIMIT,they already have the maximum of this item
+BO_DONATE_REASON_WEAPON_TIER,their character can't use this weapon tier
+BO_DONATE_REASON_NO_MELEE,their character can't use melee weapons
+BO_DONATE_REASON_NO_RANGED,their character can't use ranged weapons
+BO_DONATE_REASON_WEAPONS_LOCKED,their weapons are locked
+BO_DONATE_REASON_NO_DUPLICATES,their character can't have duplicate weapons
+BO_DONATE_REASON_NO_WEAPON_SLOT,they have no free weapon slot

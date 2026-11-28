@@ -1,0 +1,408 @@
+extends Node
+
+# "Donar" en la tienda: un jugador paga un ítem de su propia tienda y se lo entrega a
+# otro jugador. El host valida y aplica la compra con la lógica del juego (cobra al
+# donante, equipa al receptor) y reenvía a todos el estado de los dos jugadores por el
+# mismo circuito de acciones de tienda de menu_sync_manager.gd. Sin sesión online
+# funciona igual en el coop local.
+#
+# Controles: mantener G (teclado) o Select/Back (mando) sobre un ítem de la tienda
+# propia lo dona. Con 3 o 4 jugadores, un toque corto cambia el destinatario.
+
+const Rules = preload("res://mods-unpacked/six666-BrotatoOnline/scripts/shop_donate_rules.gd")
+
+const ACTION = "shop_donate"
+const RECEIVE_DELTA = "shop_donate_receive"
+const INPUT_ACTION = "bo_donate"
+const DONATE_KEY = KEY_G
+const DONATE_JOY_BUTTON = JOY_SELECT
+const HOLD_MSEC = 700
+const HINT_META = "bo_donate_hint"
+const HINT_NODE_NAME = "BrotatoOnlineDonateHint"
+const HINT_FONT_PATH = "res://resources/fonts/actual/base/font_very_smallest_text.tres"
+const HINT_COLOR = Color(1, 1, 1, 1)
+const HINT_BLOCKED_COLOR = Color(1, 0.6, 0.6, 1)
+
+var _chosen_receiver = {}
+var _press_state = {}
+var _input_ready = false
+var _hint_font = null
+
+
+func _ready() -> void:
+	if ResourceLoader.exists(HINT_FONT_PATH):
+		_hint_font = load(HINT_FONT_PATH)
+
+
+func is_action(action_type: String) -> bool:
+	return action_type == ACTION
+
+
+func _process(_delta: float) -> void:
+	var manager = _get_manager()
+	if manager == null:
+		return
+	var shop = get_tree().current_scene
+	if not manager._is_valid_shop_node(shop) or RunData.get_player_count() < 2:
+		_press_state.clear()
+		return
+	_ensure_input_actions()
+	for donor in _get_local_donor_indices(manager):
+		_poll_donor_input(manager, shop, int(donor))
+
+
+# Las acciones de input del coop son por dispositivo ("accion_<dispositivo>"). El juego
+# las copia al arrancar, antes de que exista el mod, así que las creamos con el mismo
+# esquema que InputService.
+func _ensure_input_actions() -> void:
+	if _input_ready:
+		return
+	if not InputMap.has_action(INPUT_ACTION):
+		InputMap.add_action(INPUT_ACTION)
+		var key = InputEventKey.new()
+		key.scancode = DONATE_KEY
+		InputMap.action_add_event(INPUT_ACTION, key)
+		var joy = InputEventJoypadButton.new()
+		joy.button_index = DONATE_JOY_BUTTON
+		InputMap.action_add_event(INPUT_ACTION, joy)
+	for remapped_device in range(0, CoopService.REMAP_END):
+		var action_name = "%s_%d" % [INPUT_ACTION, remapped_device]
+		if InputMap.has_action(action_name):
+			continue
+		InputMap.add_action(action_name, 0.5)
+		var key_event = InputEventKey.new()
+		key_event.device = 0 if remapped_device == CoopService.KEYBOARD_REMAPPED_DEVICE_ID else remapped_device
+		key_event.scancode = DONATE_KEY
+		InputMap.action_add_event(action_name, key_event)
+		var joy_event = InputEventJoypadButton.new()
+		joy_event.device = 0 if remapped_device == CoopService.GAMEPAD_REMAPPED_DEVICE_ID else remapped_device
+		joy_event.button_index = DONATE_JOY_BUTTON
+		InputMap.action_add_event(action_name, joy_event)
+	_input_ready = true
+
+
+func _poll_donor_input(manager, shop: Node, donor: int) -> void:
+	var device = int(CoopService.get_remapped_player_device(donor))
+	var pressed = device >= 0 and Input.is_action_pressed("%s_%d" % [INPUT_ACTION, device]) and not _is_shop_input_blocked(manager, shop)
+	var state = _press_state.get(donor, null)
+	if pressed:
+		if state == null:
+			_press_state[donor] = {"start_msec": OS.get_ticks_msec(), "fired": false}
+		elif not bool(state["fired"]) and OS.get_ticks_msec() - int(state["start_msec"]) >= HOLD_MSEC:
+			state["fired"] = true
+			_try_donate_focused(manager, shop, donor)
+		return
+	if state != null:
+		_press_state.erase(donor)
+		if not bool(state["fired"]):
+			_cycle_receiver(manager, shop, donor)
+
+
+func _is_shop_input_blocked(manager, shop: Node) -> bool:
+	var pause_menu = manager._safe_get(shop, "_pause_menu", null)
+	return manager._is_live_ref(pause_menu) and pause_menu.is_visible_in_tree()
+
+
+func _try_donate_focused(manager, shop: Node, donor: int) -> void:
+	var shop_item = manager._get_focused_shop_item_node(shop, donor)
+	if not manager._is_live_ref(shop_item):
+		return
+	var receiver = _get_receiver(donor)
+	if get_block_reason(manager, donor, receiver, shop_item) != Rules.ALLOWED:
+		_refresh_focused_hint(manager, shop, donor)
+		return
+	var message = manager._build_client_shop_item_action(ACTION, shop_item, donor)
+	message["receiver_index"] = receiver
+	if not manager._is_online_session_active():
+		apply(donor, message)
+		return
+	manager._submit_local_shop_action(message, donor, "donate")
+
+
+func _cycle_receiver(manager, shop: Node, donor: int) -> void:
+	var player_count = RunData.get_player_count()
+	if player_count <= 2:
+		return
+	_chosen_receiver[donor] = Rules.next_receiver(donor, _get_receiver(donor), player_count)
+	_refresh_focused_hint(manager, shop, donor)
+
+
+func _get_receiver(donor: int) -> int:
+	return Rules.resolve_receiver(donor, int(_chosen_receiver.get(donor, -1)), RunData.get_player_count())
+
+
+func _get_local_donor_indices(manager) -> Array:
+	if not manager._is_online_session_active():
+		return range(RunData.get_player_count())
+	if manager._is_game_host():
+		return manager._get_host_local_player_indices()
+	var index = int(manager._get_local_client_player_index())
+	return [index] if index >= 0 else []
+
+
+# --- Validación -------------------------------------------------------------------
+
+func get_block_reason(manager, donor: int, receiver: int, shop_item) -> String:
+	if not Rules.is_valid_receiver(donor, receiver, RunData.get_player_count()):
+		return Rules.REASON_NO_RECEIVER
+	if not manager._is_live_ref(shop_item) or shop_item.item_data == null:
+		return Rules.REASON_INACTIVE_ITEM
+	var item_data = shop_item.item_data
+	var offer = {"active": bool(shop_item.active), "price": int(shop_item.value), "is_meca": bool(item_data.is_meca)}
+	var reason = Rules.offer_block_reason(offer, int(RunData.get_player_currency(donor)))
+	if reason != Rules.ALLOWED:
+		return reason
+	if item_data is WeaponData:
+		return Rules.weapon_block_reason(_describe_weapon(item_data), _describe_weapon_receiver(item_data, receiver))
+	if item_data is ItemData:
+		return Rules.item_block_reason(int(RunData.get_remaining_max_nb_item(item_data, receiver)))
+	return Rules.REASON_UNSUPPORTED_ITEM
+
+
+func _describe_weapon(weapon) -> Dictionary:
+	var upgrades_into = weapon.upgrades_into
+	return {
+		"tier": int(weapon.tier),
+		"is_melee": weapon.type == WeaponType.MELEE,
+		"is_ranged": weapon.type == WeaponType.RANGED,
+		"upgrades_into_tier": int(upgrades_into.tier) if upgrades_into != null else -1
+	}
+
+
+func _describe_weapon_receiver(weapon, receiver: int) -> Dictionary:
+	return {
+		"min_tier": int(RunData.get_player_effect(Keys.min_weapon_tier_hash, receiver)),
+		"max_tier": int(RunData.get_player_effect(Keys.max_weapon_tier_hash, receiver)),
+		"no_melee": bool(RunData.get_player_effect_bool(Keys.no_melee_weapons_hash, receiver)),
+		"no_ranged": bool(RunData.get_player_effect_bool(Keys.no_ranged_weapons_hash, receiver)),
+		"no_duplicates": bool(RunData.get_player_effect_bool(Keys.no_duplicate_weapons_hash, receiver)),
+		"lock_current": bool(RunData.get_player_effect_bool(Keys.lock_current_weapons_hash, receiver)),
+		"slot_available": bool(RunData.has_weapon_slot_available(weapon, receiver)),
+		"has_combine_candidate": RunData.get_combine_candidates(weapon, receiver).size() > 0,
+		"has_weapon_family": RunData.get_unique_weapon_ids(receiver).has(weapon.weapon_id)
+	}
+
+
+# --- Aplicación (host o coop local) -----------------------------------------------
+
+func apply(donor: int, message: Dictionary) -> bool:
+	var manager = _get_manager()
+	if manager == null:
+		return false
+	var shop = manager._find_shop_node()
+	if not manager._is_valid_shop_node(shop):
+		return false
+	var receiver = int(message.get("receiver_index", -1))
+	var shop_item = manager._get_shop_item_for_action(shop, donor, message)
+	if get_block_reason(manager, donor, receiver, shop_item) != Rules.ALLOWED:
+		return false
+	var item_data = shop_item.item_data
+	message["resolved_shop_index"] = manager._get_shop_item_index(shop_item, donor)
+	message["resolved_item"] = manager._serialize_item_parent_identity_for_action(item_data)
+	_charge_donor(shop, shop_item, donor)
+	_give_to_receiver(shop, item_data, receiver)
+	shop_item.deactivate()
+	shop._update_stats(donor)
+	var donor_container = shop._get_shop_items_container(donor)
+	if manager._is_live_ref(donor_container):
+		donor_container.update_buttons_color()
+	manager._mark_host_shop_run_data_dirty(donor)
+	manager._mark_host_shop_run_data_dirty(receiver)
+	return true
+
+
+func _charge_donor(shop: Node, shop_item, donor: int) -> void:
+	# Igual que la compra normal: la oferta sale de la tienda del donante y se cobra su precio.
+	_forget_offer(shop, donor, str(shop_item.item_data.my_id))
+	RunData.remove_currency(int(shop_item.value), donor)
+
+
+func _give_to_receiver(shop: Node, item_data, receiver: int) -> void:
+	# Mismos efectos que la compra normal, pero sobre el receptor.
+	var reroll_price_before = int(RunData.get_player_effect(Keys.reroll_price_hash, receiver))
+	if item_data is WeaponData:
+		shop.buy_weapon(item_data, receiver)
+	else:
+		shop.buy_item(item_data, receiver)
+	shop._update_stats(receiver)
+	shop._get_shop_items_container(receiver).reload_shop_items()
+	if item_data.my_id_hash == Keys.item_hourglass_hash:
+		shop.update_next_wave_ui()
+	if item_data.my_id_hash == Keys.item_cybernetic_arm_hash:
+		shop._get_gear_container(receiver).set_weapons_data(RunData.get_player_weapons(receiver))
+	var reroll_price_after = int(RunData.get_player_effect(Keys.reroll_price_hash, receiver))
+	if int(shop._reroll_price[receiver]) > 0 and reroll_price_after < reroll_price_before:
+		var result = ItemService.get_reroll_price(RunData.current_wave, shop._paid_reroll_count[receiver], receiver)
+		shop._reroll_price[receiver] = result[0]
+		shop._reroll_discount[receiver] = result[1]
+	var total_free_rerolls = int(RunData.get_player_effect(Keys.free_rerolls_hash, receiver))
+	if total_free_rerolls > int(shop._initial_free_rerolls[receiver]):
+		shop._free_rerolls[receiver] += total_free_rerolls - int(shop._initial_free_rerolls[receiver])
+		shop._initial_free_rerolls[receiver] = total_free_rerolls
+	shop._refresh_bonus_free_reroll(receiver)
+	shop.set_reroll_button_price(receiver)
+
+
+func _forget_offer(shop: Node, player_index: int, item_id: String) -> void:
+	var offers = shop._shop_items[player_index]
+	for offer in offers:
+		if str(offer[0].my_id) == item_id:
+			offers.erase(offer)
+			return
+
+
+# Estado que el host reenvía a todos: el del donante (oro y casillero vacío) y el del
+# receptor (inventario completo). session_manager.gd convierte all_player_states en
+# host_states_after y los clientes aplican cada uno por su player_index.
+func build_result_state(donor: int, message: Dictionary, applied: bool) -> Dictionary:
+	var manager = _get_manager()
+	var shop = manager._find_shop_node() if manager != null else null
+	if manager == null or not manager._is_valid_shop_node(shop):
+		return {}
+	if not applied:
+		var correction = manager._build_shop_player_state(donor, shop, true)
+		correction["full_snapshot"] = true
+		correction["delta_action"] = ACTION
+		correction["host_applied"] = false
+		return correction
+	var donor_state = {"mode": "shop", "shop_delta": true, "delta_action": ACTION, "host_applied": true, "player_index": donor}
+	manager._append_shop_scalar_state(donor_state, shop, donor)
+	var slot_index = int(message.get("resolved_shop_index", message.get("shop_index", -1)))
+	donor_state["shop_items"] = manager._build_shop_slot_entries_for_player(shop, donor, slot_index)
+	donor_state["shop_items_full"] = false
+	donor_state["donated_item"] = message.get("resolved_item", {})
+	if RunData.get_player_effects(donor)[Keys.hp_shop_hash]:
+		# Los personajes que pagan con vida máxima cambian sus stats al donar.
+		manager._append_forced_shop_run_data_repair_to_delta_state(donor_state, donor, ACTION)
+	var receiver = int(message.get("receiver_index", -1))
+	var receiver_state = {"mode": "shop", "shop_delta": true, "delta_action": RECEIVE_DELTA, "host_applied": true, "player_index": receiver, "donor_index": donor}
+	manager._append_shop_scalar_state(receiver_state, shop, receiver)
+	manager._append_forced_shop_run_data_repair_to_delta_state(receiver_state, receiver, ACTION)
+	var result = donor_state.duplicate(true)
+	result["all_player_states"] = [donor_state, receiver_state]
+	return result
+
+
+# Se llama en los clientes después de aplicar cada estado de tienda del host.
+func apply_client_state(shop: Node, state: Dictionary) -> void:
+	var delta = str(state.get("delta_action", ""))
+	if delta != ACTION and delta != RECEIVE_DELTA:
+		return
+	var manager = _get_manager()
+	if manager == null or manager._is_game_host() or not bool(state.get("host_applied", false)):
+		return
+	var index = int(state.get("player_index", -1))
+	if index < 0 or index >= RunData.get_player_count():
+		return
+	if delta == ACTION:
+		var donated = state.get("donated_item", {})
+		if typeof(donated) == TYPE_DICTIONARY:
+			_forget_offer(shop, index, str(donated.get("my_id", "")))
+	else:
+		LinkedStats.reset_player(index)
+		var container = shop._get_shop_items_container(index)
+		if manager._is_live_ref(container):
+			container.reload_shop_items()
+	shop._update_stats(index)
+
+
+# --- Aviso en el popup del ítem ---------------------------------------------------
+
+func refresh_hint(popup, shop_item) -> void:
+	var label = _get_or_create_hint(popup)
+	if label == null:
+		return
+	var manager = _get_manager()
+	var donor = int(popup.player_index)
+	if manager == null or RunData.get_player_count() < 2 or not _get_local_donor_indices(manager).has(donor):
+		label.hide()
+		return
+	var receiver = _get_receiver(donor)
+	var reason = get_block_reason(manager, donor, receiver, shop_item)
+	if reason == Rules.REASON_INACTIVE_ITEM or reason == Rules.REASON_NO_RECEIVER:
+		label.hide()
+		return
+	label.text = _build_hint_text(manager, donor, receiver, reason)
+	label.modulate = HINT_COLOR if reason == Rules.ALLOWED else HINT_BLOCKED_COLOR
+	label.show()
+
+
+func hide_hint(popup) -> void:
+	if popup.has_meta(HINT_META):
+		var label = popup.get_meta(HINT_META)
+		if is_instance_valid(label):
+			label.hide()
+
+
+func _refresh_focused_hint(manager, shop: Node, donor: int) -> void:
+	var popup = shop._get_item_popup(donor)
+	var shop_item = manager._get_focused_shop_item_node(shop, donor)
+	if manager._is_live_ref(popup) and manager._is_live_ref(shop_item):
+		refresh_hint(popup, shop_item)
+
+
+func _get_or_create_hint(popup):
+	if popup.has_meta(HINT_META):
+		var existing = popup.get_meta(HINT_META)
+		if is_instance_valid(existing):
+			return existing
+	var anchor = popup.get("_coop_dismantle_hint")
+	if anchor == null or not is_instance_valid(anchor) or anchor.get_parent() == null:
+		return null
+	var label = Label.new()
+	label.name = HINT_NODE_NAME
+	label.autowrap = true
+	if _hint_font != null:
+		label.add_font_override("font", _hint_font)
+	var parent = anchor.get_parent()
+	parent.add_child(label)
+	parent.move_child(label, anchor.get_index() + 1)
+	popup.set_meta(HINT_META, label)
+	return label
+
+
+func _build_hint_text(manager, donor: int, receiver: int, reason: String) -> String:
+	var key = _get_input_label(donor)
+	var receiver_name = _get_player_label(manager, receiver)
+	var text = ""
+	if reason == Rules.ALLOWED:
+		text = _tr("BO_DONATE_HINT_HOLD").format({"key": key, "name": receiver_name})
+	else:
+		text = _tr("BO_DONATE_HINT_BLOCKED").format({"name": receiver_name, "reason": _tr("BO_DONATE_REASON_" + reason.to_upper())})
+	if RunData.get_player_count() > 2:
+		text += " " + _tr("BO_DONATE_HINT_CYCLE").format({"key": key})
+	return text
+
+
+func _get_input_label(donor: int) -> String:
+	if int(CoopService.get_remapped_player_device(donor)) == CoopService.KEYBOARD_REMAPPED_DEVICE_ID:
+		return "[G]"
+	return "[" + _tr("BO_DONATE_KEY_GAMEPAD") + "]"
+
+
+func _get_player_label(manager, index: int) -> String:
+	var display_name = ""
+	var slot_manager = manager._get_slot_manager()
+	var session = manager._get_session_manager()
+	if slot_manager != null and slot_manager.has_method("get_remote_steam_id") and session != null and session.has_method("get_peer_display_name"):
+		var peer = str(slot_manager.get_remote_steam_id(index))
+		if peer != "":
+			display_name = str(session.get_peer_display_name(peer)).strip_edges()
+	if display_name != "":
+		return display_name
+	return _tr("BO_DONATE_PLAYER").format({"n": index + 1})
+
+
+func _tr(key: String) -> String:
+	var parent = get_parent()
+	var i18n = parent.get_node_or_null("BrotatoOnlineI18n") if parent != null else null
+	if i18n != null and i18n.has_method("get_text"):
+		return str(i18n.get_text(key))
+	return key
+
+
+func _get_manager():
+	var parent = get_parent()
+	if parent == null:
+		return null
+	return parent.get_node_or_null("BrotatoOnlineMenuSyncManager")

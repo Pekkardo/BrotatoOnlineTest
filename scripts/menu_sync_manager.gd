@@ -892,6 +892,8 @@ func receive_run_page_action_sync(from_steam_id: String, message: Dictionary, se
 			applied = true
 	elif _get_dlc_shop_actions().is_action(action_type):
 		applied = _get_dlc_shop_actions().apply(player_index, action_type, message) if _is_game_host() else true
+	elif _is_shop_donate_action(action_type):
+		applied = _get_shop_donate_actions().apply(player_index, message) if _is_game_host() else true
 	elif action_type == "shop_reroll":
 		if _is_game_host():
 			applied = _apply_shop_reroll_action(player_index, message)
@@ -2257,6 +2259,8 @@ func _apply_host_local_shop_action(message: Dictionary, label: String = "") -> v
 		applied = _apply_shop_discard_weapon_action(player_index, message)
 	elif _get_dlc_shop_actions().is_action(action_type):
 		applied = _get_dlc_shop_actions().apply(player_index, action_type, message)
+	elif _is_shop_donate_action(action_type):
+		applied = _get_shop_donate_actions().apply(player_index, message)
 	elif action_type == "shop_reroll":
 		applied = _apply_shop_reroll_action(player_index, message)
 	elif action_type == "shop_go":
@@ -2269,6 +2273,12 @@ func _apply_host_local_shop_action(message: Dictionary, label: String = "") -> v
 
 	var state_after = _build_shop_action_delta_state(player_index, action_type, message, applied)
 	var broadcast = message.duplicate(true)
+	var all_states_after = state_after.get("all_player_states", [])
+	if typeof(all_states_after) == TYPE_ARRAY and not all_states_after.empty():
+		# Acciones que cambian a más de un jugador (por ejemplo, Donar).
+		state_after = state_after.duplicate(true)
+		state_after.erase("all_player_states")
+		broadcast["host_states_after"] = all_states_after
 	broadcast["msg_type"] = "run_page_action_sync"
 	broadcast["screen"] = "shop"
 	broadcast["origin_steam_id"] = _get_self_steam_id()
@@ -8148,7 +8158,8 @@ func _is_mutating_run_page_action(action_type: String) -> bool:
 		"shop_meca_upgrade",
 		"shop_reroll",
 		"shop_go",
-		"shop_lock"
+		"shop_lock",
+		"shop_donate"
 	].has(action_type)
 
 
@@ -11929,6 +11940,8 @@ func _build_live_inventory_id_key(data) -> String:
 
 
 func _build_shop_action_delta_state(index: int, action: String, message: Dictionary = {}, applied: bool = true) -> Dictionary:
+	if _is_shop_donate_action(action):
+		return _get_shop_donate_actions().build_result_state(index, message, applied)
 	if action == "shop_meca_preview":
 		# A preview changes no inventory. Keep its response independent of backpack size.
 		var state = {"mode": "shop", "shop_delta": true, "delta_action": action, "host_applied": applied, "player_index": index, "meca_parts": int(RunData.get_player_meca_parts(index))}
@@ -11953,6 +11966,9 @@ func _apply_shop_player_state_to_ui(shop: Node, state: Dictionary) -> bool:
 	var applied = _apply_shop_player_state_to_ui_base(shop, state)
 	if applied:
 		_get_dlc_shop_actions().apply_client_state(shop, state)
+		var donate = _get_shop_donate_actions()
+		if donate != null:
+			donate.apply_client_state(shop, state)
 	return applied
 
 
@@ -11996,6 +12012,17 @@ func _install_host_shop_local_mutation_observer(shop: Node) -> void:
 func _get_dlc_shop_actions():
 	_shop_dlc_actions.manager = self
 	return _shop_dlc_actions
+
+
+# Módulo de "Donar" (scripts/shop_donate_actions.gd), agregado por mod_main.gd.
+func _get_shop_donate_actions():
+	var parent = get_parent()
+	return parent.get_node_or_null("BrotatoOnlineShopDonate") if parent != null else null
+
+
+func _is_shop_donate_action(action_type: String) -> bool:
+	var donate = _get_shop_donate_actions()
+	return donate != null and donate.is_action(action_type)
 
 func _append_item_variant_identity(state: Dictionary, data) -> void:
 	state["is_meca"] = bool(data.is_meca)
@@ -12090,7 +12117,7 @@ func _defer_shop_inventory_action(message: Dictionary, index: int, label: String
 	return true
 
 func _begin_shop_inventory_barrier(message: Dictionary) -> void:
-	if message.get("action_type", "") in ["shop_discard_weapon", "shop_combine_weapon", "shop_meca_upgrade", "shop_reroll", "shop_dismantle"]:
+	if message.get("action_type", "") in ["shop_discard_weapon", "shop_combine_weapon", "shop_meca_upgrade", "shop_reroll", "shop_dismantle", "shop_donate"]:
 		_shop_inventory_sequence += 1
 		_shop_inventory_pending = str(_shop_inventory_sequence)
 		message["bo_inventory_barrier"] = _shop_inventory_pending

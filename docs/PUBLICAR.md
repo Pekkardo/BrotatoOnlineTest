@@ -52,9 +52,30 @@ El subidor tiene tres campos y una lista de tags; no pide título ni descripció
 
 ## 5. Probar la donación
 
-En la tienda, con el foco en un ítem de tu tienda, **mantené G** (teclado) o
-**Select/Back** (mando). Con 3 o 4 jugadores, un toque corto cambia el destinatario.
-El popup del ítem muestra a quién se lo das o por qué no se puede.
+- **Tienda:** con el foco en un ítem de tu tienda, **mantené G** (teclado) o
+  **Select/Back** (mando). Lo pagás vos y va al inventario del otro.
+- **Cajas de fin de oleada:** con una caja abierta, mantené la misma tecla. El otro
+  recibe el ítem como si lo hubiera sacado de una caja y vos pasás a la siguiente; no
+  cobrás el oro del reciclaje.
+- Con 3 o 4 jugadores, un toque corto cambia el destinatario. El aviso del ítem (en el
+  popup de la tienda o debajo de los botones de la caja) muestra a quién se lo das o por
+  qué no se puede.
+
+## 6. Actualizar el ítem
+
+1. Armá el zip con una versión mayor a la publicada (por ejemplo `1.1.0`):
+
+   ```powershell
+   python tools/build_workshop_zip.py --version 1.1.0
+   ```
+
+2. En el subidor: el zip nuevo, la misma imagen y, en el tercer campo, el ID del ítem
+   (`3847588431`). Los tags quedan como estaban.
+3. Steam actualiza el ítem a los suscriptos la próxima vez que abren Steam o el juego.
+   Si a alguien no le baja, en Steam: Biblioteca → Brotato → Propiedades → Workshop, o
+   desuscribirse y volver a suscribirse.
+4. Todos tienen que tener la misma versión: si cambió el protocolo de red, el juego
+   avisa al unirse que el protocolo es distinto.
 
 ## Por qué no hay instalación manual
 
@@ -65,11 +86,12 @@ que estás suscrito: un zip copiado a otra carpeta no se carga.
 
 ```text
 [h1]DonarMod[/h1]
-Versión [b]no oficial[/b] de Brotato Online que agrega una opción para [b]donar ítems de la tienda[/b] a otro jugador: vos pagás y el ítem va al inventario de tu amigo.
+Versión [b]no oficial[/b] de Brotato Online que agrega una opción para [b]donar ítems[/b] a otro jugador, desde la tienda (vos pagás y el ítem va al inventario de tu amigo) o desde las cajas de fin de oleada.
 
 [h2]Cómo se usa[/h2]
 [list]
 [*]En la tienda, con el foco en un ítem de tu tienda, mantené [b]G[/b] (teclado) o [b]Select/Back[/b] (mando).
+[*]En las cajas de fin de oleada, con la caja abierta, mantené la misma tecla: tu amigo recibe el ítem y vos pasás a la siguiente caja (sin el oro del reciclaje).
 [*]Con 3 o 4 jugadores, un toque corto cambia a quién se lo das.
 [*]El aviso del ítem muestra a quién se lo das o por qué no se puede (oro, lugar para armas, restricciones del personaje).
 [/list]

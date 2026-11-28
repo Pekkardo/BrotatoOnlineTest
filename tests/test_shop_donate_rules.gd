@@ -113,3 +113,10 @@ func test_combinar_gana_a_sin_duplicados() -> void:
 	# En el juego, si el arma combina y no hay lugar, se permite aunque el personaje no acepte duplicados.
 	var receiver = _receiver({"slot_available": false, "has_combine_candidate": true, "no_duplicates": true, "has_weapon_family": true})
 	_eq(Rules.weapon_block_reason(_weapon(), receiver), Rules.ALLOWED, "combinación permitida")
+
+
+func test_caja() -> void:
+	_eq(Rules.crate_block_reason({"showing_item": true, "needs_effect_choice": false}), Rules.ALLOWED, "caja con ítem")
+	_eq(Rules.crate_block_reason({"showing_item": false, "needs_effect_choice": false}), Rules.REASON_INACTIVE_ITEM, "sin ítem a la vista")
+	_eq(Rules.crate_block_reason({"showing_item": true, "needs_effect_choice": true}), Rules.REASON_UNSUPPORTED_ITEM, "meca con elección de efecto")
+	_eq(Rules.crate_block_reason({}), Rules.REASON_INACTIVE_ITEM, "datos vacíos")

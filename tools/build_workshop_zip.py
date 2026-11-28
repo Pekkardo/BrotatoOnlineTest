@@ -25,7 +25,8 @@ MOD_FOLDERS = ("extensions", "scripts", "translations")
 DESCRIPTION = "Brotato Online con Donar (versión no oficial)"
 DESCRIPTION_RICH = (
     "Versión no oficial de Brotato Online (six666) que agrega donar ítems de la "
-    "tienda a otro jugador. No es compatible con el mod oficial en la misma partida."
+    "tienda y de las cajas de fin de oleada a otro jugador. No es compatible con el "
+    "mod oficial en la misma partida."
 )
 
 _NAME_RE = re.compile(r"^[A-Za-z0-9_]{3,}$")

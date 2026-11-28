@@ -1,8 +1,9 @@
 extends Reference
 
-# Reglas puras de "Donar" en la tienda: deciden si un jugador puede comprarle a otro
-# el ítem que tiene en su tienda. No usan clases del juego (RunData, Keys, etc.) para
-# poder testearlas fuera de Brotato; shop_donate_actions.gd arma los datos de entrada.
+# Reglas puras de "Donar": deciden si un jugador puede comprarle a otro el ítem de su
+# tienda o pasarle el ítem de una caja de fin de oleada. No usan clases del juego
+# (RunData, Keys, etc.) para poder testearlas fuera de Brotato; shop_donate_actions.gd
+# y crate_donate_actions.gd arman los datos de entrada.
 
 const ALLOWED = ""
 const REASON_NO_RECEIVER = "no_receiver"
@@ -53,6 +54,17 @@ static func offer_block_reason(offer: Dictionary, donor_currency: int) -> String
 		return REASON_UNSUPPORTED_ITEM
 	if donor_currency < int(offer.get("price", 0)):
 		return REASON_NOT_ENOUGH_CURRENCY
+	return ALLOWED
+
+
+# crate: {"showing_item": bool, "needs_effect_choice": bool}
+static func crate_block_reason(crate: Dictionary) -> String:
+	if not bool(crate.get("showing_item", false)):
+		return REASON_INACTIVE_ITEM
+	# Los ítems meca con dos efectos piden elegir uno antes de tomarlos: igual que en la
+	# tienda, quedan fuera de Donar.
+	if bool(crate.get("needs_effect_choice", false)):
+		return REASON_UNSUPPORTED_ITEM
 	return ALLOWED
 
 

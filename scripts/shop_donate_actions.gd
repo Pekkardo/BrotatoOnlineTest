@@ -4,12 +4,15 @@ extends Node
 # otro jugador. El host valida y aplica la compra con la lógica del juego (cobra al
 # donante, equipa al receptor) y reenvía a todos el estado de los dos jugadores por el
 # mismo circuito de acciones de tienda de menu_sync_manager.gd. Sin sesión online
-# funciona igual en el coop local.
+# funciona igual en el coop local. Las cajas de fin de oleada están en
+# crate_donate_actions.gd, que usa los mismos controles y textos.
 #
 # Controles: mantener G (teclado) o Select/Back (mando) sobre un ítem de la tienda
-# propia lo dona. Con 3 o 4 jugadores, un toque corto cambia el destinatario.
+# propia, o con una caja abierta, lo dona. Con 3 o 4 jugadores, un toque corto cambia
+# el destinatario.
 
 const Rules = preload("res://mods-unpacked/six666-BrotatoOnline/scripts/shop_donate_rules.gd")
+const CrateDonate = preload("res://mods-unpacked/six666-BrotatoOnline/scripts/crate_donate_actions.gd")
 
 const ACTION = "shop_donate"
 const RECEIVE_DELTA = "shop_donate_receive"
@@ -27,9 +30,11 @@ var _chosen_receiver = {}
 var _press_state = {}
 var _input_ready = false
 var _hint_font = null
+var _crate = CrateDonate.new()
 
 
 func _ready() -> void:
+	_crate.donate = self
 	if ResourceLoader.exists(HINT_FONT_PATH):
 		_hint_font = load(HINT_FONT_PATH)
 
@@ -38,17 +43,25 @@ func is_action(action_type: String) -> bool:
 	return action_type == ACTION
 
 
+func get_crate_actions():
+	return _crate
+
+
 func _process(_delta: float) -> void:
 	var manager = _get_manager()
 	if manager == null:
 		return
-	var shop = get_tree().current_scene
-	if not manager._is_valid_shop_node(shop) or RunData.get_player_count() < 2:
+	var scene = get_tree().current_scene
+	var on_shop = manager._is_valid_shop_node(scene)
+	if RunData.get_player_count() < 2 or not (on_shop or _crate.is_screen_active(manager)):
 		_press_state.clear()
 		return
 	_ensure_input_actions()
 	for donor in _get_local_donor_indices(manager):
-		_poll_donor_input(manager, shop, int(donor))
+		var index = int(donor)
+		_poll_donor_input(manager, scene, index, on_shop)
+		if not on_shop:
+			_crate.refresh_hint(manager, index, _get_receiver(index))
 
 
 # Las acciones de input del coop son por dispositivo ("accion_<dispositivo>"). El juego
@@ -81,25 +94,30 @@ func _ensure_input_actions() -> void:
 	_input_ready = true
 
 
-func _poll_donor_input(manager, shop: Node, donor: int) -> void:
+func _poll_donor_input(manager, scene: Node, donor: int, on_shop: bool) -> void:
 	var device = int(CoopService.get_remapped_player_device(donor))
-	var pressed = device >= 0 and Input.is_action_pressed("%s_%d" % [INPUT_ACTION, device]) and not _is_shop_input_blocked(manager, shop)
+	var pressed = device >= 0 and Input.is_action_pressed("%s_%d" % [INPUT_ACTION, device]) and not _is_input_blocked(manager, scene)
 	var state = _press_state.get(donor, null)
 	if pressed:
 		if state == null:
 			_press_state[donor] = {"start_msec": OS.get_ticks_msec(), "fired": false}
 		elif not bool(state["fired"]) and OS.get_ticks_msec() - int(state["start_msec"]) >= HOLD_MSEC:
 			state["fired"] = true
-			_try_donate_focused(manager, shop, donor)
+			if on_shop:
+				_try_donate_focused(manager, scene, donor)
+			else:
+				_crate.try_donate(manager, donor, _get_receiver(donor))
 		return
 	if state != null:
 		_press_state.erase(donor)
 		if not bool(state["fired"]):
-			_cycle_receiver(manager, shop, donor)
+			_cycle_receiver(manager, scene, donor, on_shop)
 
 
-func _is_shop_input_blocked(manager, shop: Node) -> bool:
-	var pause_menu = manager._safe_get(shop, "_pause_menu", null)
+# La tienda y la escena de la partida (donde están las cajas) tienen su menú de pausa
+# en _pause_menu.
+func _is_input_blocked(manager, scene: Node) -> bool:
+	var pause_menu = manager._safe_get(scene, "_pause_menu", null)
 	return manager._is_live_ref(pause_menu) and pause_menu.is_visible_in_tree()
 
 
@@ -119,12 +137,15 @@ func _try_donate_focused(manager, shop: Node, donor: int) -> void:
 	manager._submit_local_shop_action(message, donor, "donate")
 
 
-func _cycle_receiver(manager, shop: Node, donor: int) -> void:
+func _cycle_receiver(manager, scene: Node, donor: int, on_shop: bool) -> void:
 	var player_count = RunData.get_player_count()
 	if player_count <= 2:
 		return
 	_chosen_receiver[donor] = Rules.next_receiver(donor, _get_receiver(donor), player_count)
-	_refresh_focused_hint(manager, shop, donor)
+	if on_shop:
+		_refresh_focused_hint(manager, scene, donor)
+	else:
+		_crate.refresh_hint(manager, donor, _get_receiver(donor), true)
 
 
 func _get_receiver(donor: int) -> int:
@@ -323,7 +344,7 @@ func refresh_hint(popup, shop_item) -> void:
 		label.hide()
 		return
 	label.text = _build_hint_text(manager, donor, receiver, reason)
-	label.modulate = HINT_COLOR if reason == Rules.ALLOWED else HINT_BLOCKED_COLOR
+	label.modulate = get_hint_color(reason == Rules.ALLOWED)
 	label.show()
 
 
@@ -349,15 +370,24 @@ func _get_or_create_hint(popup):
 	var anchor = popup.get("_coop_dismantle_hint")
 	if anchor == null or not is_instance_valid(anchor) or anchor.get_parent() == null:
 		return null
-	var label = Label.new()
-	label.name = HINT_NODE_NAME
-	label.autowrap = true
-	if _hint_font != null:
-		label.add_font_override("font", _hint_font)
+	var label = make_hint_label(HINT_NODE_NAME)
 	var parent = anchor.get_parent()
 	parent.add_child(label)
 	parent.move_child(label, anchor.get_index() + 1)
 	popup.set_meta(HINT_META, label)
+	return label
+
+
+func get_hint_color(allowed: bool) -> Color:
+	return HINT_COLOR if allowed else HINT_BLOCKED_COLOR
+
+
+func make_hint_label(node_name: String) -> Label:
+	var label = Label.new()
+	label.name = node_name
+	label.autowrap = true
+	if _hint_font != null:
+		label.add_font_override("font", _hint_font)
 	return label
 
 

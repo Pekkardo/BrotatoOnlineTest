@@ -857,6 +857,10 @@ func receive_run_page_action_sync(from_steam_id: String, message: Dictionary, se
 		applied = not _is_game_host()
 	elif action_type == "item_box_item_added":
 		applied = _apply_item_box_item_added(player_index, message)
+		var donate_after_add = _get_shop_donate_actions()
+		if applied and donate_after_add != null:
+			# Donar desde cajas reusa este mensaje: refresca el panel del receptor.
+			donate_after_add.get_crate_actions().after_item_added(self, player_index, message)
 	elif action_type == "item_box_discard":
 		if _is_game_host():
 			applied = _apply_progression_item_box_action(player_index, message, "discard")

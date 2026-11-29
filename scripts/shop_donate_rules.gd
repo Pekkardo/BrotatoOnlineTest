@@ -122,3 +122,21 @@ static func hold_progress(elapsed_msec: int, hold_msec: int) -> float:
 	if hold_msec <= 0:
 		return 1.0
 	return clamp(float(elapsed_msec) / float(hold_msec), 0.0, 1.0)
+
+
+# --- Estado del receptor -----------------------------------------------------------
+
+const RECEIVER_SYNC_REPLAY = "replay"
+const RECEIVER_SYNC_FULL = "full"
+const REPLAYABLE_TYPES = ["item", "weapon"]
+
+
+# Cómo les llega a los demás lo que recibió el receptor de una donación, en la tienda o
+# en una caja. Como en las compras y tomas del mod, cada cliente repite la compra o la
+# toma con el ítem serializado y la sincronización de la tienda corrige diferencias. El
+# inventario completo del receptor solo va si no hay un ítem que se pueda repetir.
+# donated_item: el ítem serializado ({"type", "my_id", ...}).
+static func receiver_sync_mode(donated_item: Dictionary) -> String:
+	if str(donated_item.get("type", "")) in REPLAYABLE_TYPES and str(donated_item.get("my_id", "")) != "":
+		return RECEIVER_SYNC_REPLAY
+	return RECEIVER_SYNC_FULL

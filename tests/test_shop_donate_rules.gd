@@ -139,3 +139,12 @@ func test_barra_de_mantener() -> void:
 	_eq(Rules.hold_progress(900, 700), 1.0, "pasado el tiempo")
 	_eq(Rules.hold_progress(-10, 700), 0.0, "reloj hacia atrás")
 	_eq(Rules.hold_progress(10, 0), 1.0, "sin tiempo de espera")
+
+
+func test_estado_del_receptor() -> void:
+	_eq(Rules.receiver_sync_mode({"type": "item", "my_id": "item_x"}), Rules.RECEIVER_SYNC_REPLAY, "ítem: se repite la compra")
+	_eq(Rules.receiver_sync_mode({"type": "weapon", "my_id": "weapon_x_1"}), Rules.RECEIVER_SYNC_REPLAY, "arma: se repite la compra")
+	_eq(Rules.receiver_sync_mode({}), Rules.RECEIVER_SYNC_FULL, "sin ítem: inventario completo")
+	_eq(Rules.receiver_sync_mode({"type": "item", "my_id": ""}), Rules.RECEIVER_SYNC_FULL, "ítem sin id: inventario completo")
+	_eq(Rules.receiver_sync_mode({"type": "upgrade", "my_id": "upgrade_x"}), Rules.RECEIVER_SYNC_FULL, "mejora: no sale de la tienda")
+	_eq(Rules.receiver_sync_mode({"my_id": "item_x"}), Rules.RECEIVER_SYNC_FULL, "sin tipo: inventario completo")

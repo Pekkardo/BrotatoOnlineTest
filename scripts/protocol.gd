@@ -5,7 +5,7 @@ const MOD_VERSION = "6.6.6"
 # Sufijo propio: la versión con "Donar" agrega las acciones shop_donate e
 # item_box_donate y no puede jugar contra el mod oficial ni contra versiones anteriores
 # de Donar; la comparación es por texto exacto y muestra el aviso de protocolo distinto.
-const NETWORK_PROTOCOL_VERSION = "6.3.0-donar.2"
+const NETWORK_PROTOCOL_VERSION = "6.3.0-donar.3"
 const LAN_PROTOCOL_VERSION = 4
 const DISCOVERY_PROTOCOL_VERSION = 2
 

@@ -11,7 +11,7 @@ Workshop, ver [PUBLICAR.md](PUBLICAR.md).
 - Publicado en el Steam Workshop como ítem `3847588431`, visibilidad "Solo amigos".
   Última versión subida: `1.2.0`.
 - Rama de trabajo `donar-tienda`, creada desde `upstream/main`.
-- Protocolo de red propio `6.3.0-donar.2` (`scripts/protocol.gd`): solo se juntan
+- Protocolo de red propio `6.3.0-donar.3` (`scripts/protocol.gd`): solo se juntan
   jugadores con la misma versión del fork. Hay que subirlo cada vez que cambian los
   mensajes de red.
 - Juego probado: Brotato 1.2.0.4 con ModLoader 6.3.0.
@@ -45,6 +45,14 @@ destinatario. Las teclas son acciones del InputMap, una por dispositivo
   lógica del juego y responde con dos estados: el delta del donante (`shop_donate`) y el
   del receptor (`shop_donate_receive`). Si la validación falla, manda un estado completo
   del donante para corregirlo.
+- El estado del receptor lleva solo el ítem donado (`donated_item`), no su inventario.
+  Cada cliente repite la compra con `BaseShop.buy_item` / `buy_weapon`, igual que el mod
+  hace con las compras normales desde que dejó de mandar deltas de inventario (ítems como
+  el Espejo los desincronizaban). Como el host marca al receptor como modificado, la
+  sincronización periódica de la tienda corrige cualquier diferencia. El inventario
+  completo solo va si el ítem no se puede repetir (`Rules.receiver_sync_mode`).
+- Los personajes que pagan con vida máxima siguen mandando el inventario completo del
+  donante, porque el cobro les cambia los stats.
 - Sin sesión online se aplica directo (coop local).
 
 ### Cajas — `scripts/crate_donate_actions.gd`
@@ -53,8 +61,11 @@ destinatario. Las teclas son acciones del InputMap, una por dispositivo
   hubiera tomado de su caja; el donante pasa a la siguiente y no cobra el reciclaje.
 - En un cliente se bloquea el panel hasta que responde el host, igual que Tomar y
   Reciclar.
-- Los clientes reciben el avance del donante por el estado de progresión y el inventario
-  del receptor por `item_box_inventory_state`, el mismo mensaje de las armas de las cajas.
+- Los clientes reciben el avance del donante por el estado de progresión. Del receptor
+  llega solo el ítem, por `item_box_item_added`: el mismo mensaje de cuando alguien toma
+  un ítem de su propia caja, con la marca `bo_donated`. Cada cliente repite la toma y, por
+  la marca, refresca el panel del receptor (`after_item_added`). El inventario completo
+  (`item_box_inventory_state`) solo va si el ítem no se puede repetir.
 
 ### Reglas puras — `scripts/shop_donate_rules.gd`
 
@@ -145,8 +156,9 @@ El log del juego incluye el Steam ID de la cuenta: no pegarlo en issues ni PRs.
 
 ## Límites conocidos
 
-- La donación en la tienda manda el `run_data` completo del receptor (40-50 KB, ~11 ms
-  en el host). Alcanzaría con el delta del ítem, como en una compra normal.
+- Los ítems que mutan al equiparse tiran al azar en cada máquina: si el receptor queda
+  distinto en un cliente, se corrige al entrar a la tienda (en la tienda, en la
+  sincronización periódica). Pasa lo mismo con las compras y tomas del mod original.
 - El repo no tiene CI: los tests se corren a mano antes de cada commit.
 - `main` del fork está atrás de upstream; el PR de `donar-tienda` conviene abrirlo
   después de sincronizarlo para que no arrastre commits del original.

@@ -3,8 +3,9 @@ extends Reference
 # "Donar" en las cajas de fin de oleada: el donante le pasa a otro jugador el ítem de la
 # caja que está viendo. El receptor lo recibe como si lo hubiera tomado de una caja y el
 # donante no cobra el oro de reciclaje. El host valida y aplica. Los clientes reciben el
-# avance del donante por el estado de progresión de siempre y el inventario del receptor
-# por item_box_inventory_state, el mismo mensaje que usan las armas de las cajas.
+# avance del donante por el estado de progresión de siempre y el ítem del receptor por
+# item_box_item_added, el mismo mensaje de cuando alguien toma un ítem de su caja: cada
+# cliente repite la toma y refresca el panel del receptor (after_item_added).
 #
 # Los controles, el destinatario elegido y los textos son los de shop_donate_actions.gd,
 # que es quien crea y usa este módulo.
@@ -15,6 +16,8 @@ const ACTION = "item_box_donate"
 const HINT_META = "bo_crate_donate_hint"
 const HINT_NODE_NAME = "BrotatoOnlineCrateDonateHint"
 const HINT_REFRESH_MSEC = 150
+# Marca en item_box_item_added de que el ítem llegó por una donación.
+const DONATED_FLAG = "bo_donated"
 
 var donate
 var _hint_refresh_msec = {}
@@ -129,12 +132,58 @@ func apply(donor: int, message: Dictionary) -> bool:
 	var main = donate.get_tree().current_scene
 	if not is_instance_valid(main) or not main.has_method("on_item_box_take_button_pressed"):
 		return false
+	# Antes de dar el ítem y de avanzar al donante, que cambia la caja que se ve.
+	var item_state = manager._serialize_item_parent_data(item_data)
+	var consumable_state = manager._serialize_item_parent_data(container.get("_consumable_data"))
 	_give_to_receiver(manager, ui, main, container, item_data, receiver)
 	_advance_donor(ui, container, donor)
 	if online and manager._is_game_host():
 		manager._mark_host_shop_run_data_dirty(receiver)
-		manager._get_crate_inventory()._broadcast_host_inventory(receiver)
+		_broadcast_receiver_take(manager, receiver, item_state, consumable_state)
 	return true
+
+
+# Antes iba el inventario completo del receptor (item_box_inventory_state). Ahora, como
+# cuando toma un ítem de su propia caja, va solo ese ítem y cada cliente repite la toma;
+# el inventario completo queda para un ítem que no se pueda repetir. Las diferencias que
+# dejen los efectos al azar las corrige la sincronización al entrar a la tienda, porque
+# el receptor quedó marcado como modificado.
+func _broadcast_receiver_take(manager, receiver: int, item_state: Dictionary, consumable_state: Dictionary) -> void:
+	if Rules.receiver_sync_mode(item_state) != Rules.RECEIVER_SYNC_REPLAY:
+		manager._get_crate_inventory()._broadcast_host_inventory(receiver)
+		return
+	var message = {
+		"msg_type": "run_page_action_sync",
+		"action_type": "item_box_item_added",
+		"screen": "progression_item_box",
+		"player_index": receiver,
+		"item": item_state,
+		"item_id_hash": int(item_state.get("my_id_hash", 0)),
+		"consumable": consumable_state
+	}
+	message[DONATED_FLAG] = true
+	manager._queue_local_run_page_action(message)
+
+
+# En los clientes, después de que item_box_item_added repitió la toma del receptor: el
+# mismo refresco que hace el host en _give_to_receiver. Las tomas normales no lo
+# necesitan porque el estado de la caja siguiente ya refresca el panel.
+func after_item_added(manager, receiver: int, message: Dictionary) -> void:
+	if manager._is_game_host() or not bool(message.get(DONATED_FLAG, false)):
+		return
+	var ui = manager._find_progression_ui()
+	if not manager._is_live_ref(ui):
+		return
+	LinkedStats.reset_player(receiver)
+	if ui.has_method("_update_player_stats"):
+		ui._update_player_stats(receiver)
+	var container = manager._get_progression_player_container(ui, receiver)
+	if manager._is_live_ref(container):
+		container.update_inventory()
+		container.refresh_take_button()
+	var item_state = message.get("item", {})
+	if typeof(item_state) == TYPE_DICTIONARY and str(item_state.get("type", "")) == "weapon" and ui.has_method("_refresh_weapons_inventory"):
+		ui._refresh_weapons_inventory(receiver)
 
 
 func _give_to_receiver(manager, ui: Node, main: Node, container, item_data, receiver: int) -> void:

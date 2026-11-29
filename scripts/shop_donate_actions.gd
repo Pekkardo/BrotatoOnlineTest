@@ -234,7 +234,9 @@ func apply(donor: int, message: Dictionary) -> bool:
 		return false
 	var item_data = shop_item.item_data
 	message["resolved_shop_index"] = manager._get_shop_item_index(shop_item, donor)
-	message["resolved_item"] = manager._serialize_item_parent_identity_for_action(item_data)
+	# Serialización completa, como en la compra normal: los ítems malditos o con efectos
+	# cambiados en la partida viajan con sus datos y el receptor no los recibe como base.
+	message["resolved_item"] = manager._serialize_item_parent_data(item_data)
 	_charge_donor(shop, shop_item, donor)
 	_give_to_receiver(shop, item_data, receiver)
 	shop_item.deactivate()
@@ -288,8 +290,9 @@ func _forget_offer(shop: Node, player_index: int, item_id: String) -> void:
 
 
 # Estado que el host reenvía a todos: el del donante (oro y casillero vacío) y el del
-# receptor (inventario completo). session_manager.gd convierte all_player_states en
-# host_states_after y los clientes aplican cada uno por su player_index.
+# receptor (el ítem que recibió, como en una compra). session_manager.gd convierte
+# all_player_states en host_states_after y los clientes aplican cada uno por su
+# player_index.
 func build_result_state(donor: int, message: Dictionary, applied: bool) -> Dictionary:
 	var manager = _get_manager()
 	var shop = manager._find_shop_node() if manager != null else null
@@ -313,7 +316,13 @@ func build_result_state(donor: int, message: Dictionary, applied: bool) -> Dicti
 	var receiver = int(message.get("receiver_index", -1))
 	var receiver_state = {"mode": "shop", "shop_delta": true, "delta_action": RECEIVE_DELTA, "host_applied": true, "player_index": receiver, "donor_index": donor}
 	manager._append_shop_scalar_state(receiver_state, shop, receiver)
-	manager._append_forced_shop_run_data_repair_to_delta_state(receiver_state, receiver, ACTION)
+	var donated_item = message.get("resolved_item", {})
+	if Rules.receiver_sync_mode(donated_item) == Rules.RECEIVER_SYNC_REPLAY:
+		# Solo el ítem: cada cliente repite la compra del receptor (apply_client_state).
+		# Antes iba su inventario completo, 40-50 KB por donación.
+		receiver_state["donated_item"] = donated_item
+	else:
+		manager._append_forced_shop_run_data_repair_to_delta_state(receiver_state, receiver, ACTION)
 	var result = donor_state.duplicate(true)
 	result["all_player_states"] = [donor_state, receiver_state]
 	return result
@@ -335,11 +344,29 @@ func apply_client_state(shop: Node, state: Dictionary) -> void:
 		if typeof(donated) == TYPE_DICTIONARY:
 			_forget_offer(shop, index, str(donated.get("my_id", "")))
 	else:
+		_replay_receiver_purchase(manager, shop, index, state)
 		LinkedStats.reset_player(index)
 		var container = shop._get_shop_items_container(index)
 		if manager._is_live_ref(container):
 			container.reload_shop_items()
 	shop._update_stats(index)
+
+
+# Igual que las compras del mod: el cliente aplica la compra con las funciones del juego
+# (ítems duplicados, efectos al comprar, inventario en pantalla) en lugar de recibir el
+# inventario entero. Si el resultado difiere del host, la sincronización periódica de la
+# tienda lo corrige porque el host marcó al receptor como modificado.
+func _replay_receiver_purchase(manager, shop: Node, receiver: int, state: Dictionary) -> void:
+	var item_state = state.get("donated_item", {})
+	if typeof(item_state) != TYPE_DICTIONARY or Rules.receiver_sync_mode(item_state) != Rules.RECEIVER_SYNC_REPLAY:
+		return
+	var item_data = manager._resolve_item_parent_data(item_state)
+	if item_data == null:
+		return
+	# El ítem resuelto puede ser el recurso compartido del juego: no hay que modificarlo.
+	if item_data.has_method("duplicate"):
+		item_data = item_data.duplicate()
+	_give_to_receiver(shop, item_data, receiver)
 
 
 # --- Aviso en el popup del ítem ---------------------------------------------------

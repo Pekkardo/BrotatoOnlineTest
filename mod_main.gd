@@ -3,11 +3,19 @@ extends Node
 const MOD_DIR = "six666-BrotatoOnline"
 const LOG_NAME = "six666-BrotatoOnline"
 
+const ForkGuard = preload("res://mods-unpacked/six666-BrotatoOnline/scripts/fork_guard.gd")
+
 var mod_dir_path = ""
+var _disabled_by_official_mod = false
 
 
 func _init() -> void:
 	mod_dir_path = ModLoaderMod.get_unpacked_dir().plus_file(MOD_DIR)
+	if ForkGuard.should_disable(MOD_DIR, _get_active_mod_ids()):
+		# Con los dos mods activos la partida online se rompe: se deja correr solo el oficial.
+		_disabled_by_official_mod = true
+		ModLoaderLog.error("Brotato Online oficial está activo: desactivá uno de los dos mods. Esta versión no se inicia.", LOG_NAME)
+		return
 	ModLoaderMod.install_script_extension(mod_dir_path.plus_file("extensions/item_service_session_content.gd"))
 	ModLoaderMod.install_script_extension(mod_dir_path.plus_file("extensions/gpe_layout.gd"))
 	ModLoaderMod.install_script_extension(mod_dir_path.plus_file("extensions/dig_sites.gd"))
@@ -23,7 +31,12 @@ func _init() -> void:
 	_install_stats_manager_safe_queues_extension()
 	_install_focus_emulator_safe_disconnect_extension()
 	_install_shop_item_lock_event_extension()
+	# Aviso de "Donar" en el popup del ítem de la tienda coop.
+	ModLoaderMod.install_script_extension(mod_dir_path.plus_file("extensions/coop_item_popup_donate_hint.gd"))
 	ModLoaderMod.install_script_extension(mod_dir_path.plus_file("extensions/coop_upgrade_focus.gd"))
+	# Nombre del mod en el menú de mods del juego.
+	ModLoaderMod.install_script_extension(mod_dir_path.plus_file("extensions/mod_list_display_name.gd"))
+	ModLoaderMod.install_script_extension(mod_dir_path.plus_file("extensions/mod_info_display_name.gd"))
 	_install_pause_menu_focus_safe_extension()
 	_install_utils_online_manual_aim_extension()
 	ModLoaderMod.install_script_extension(mod_dir_path.plus_file("extensions/progress_data_removed_players.gd"))
@@ -32,6 +45,13 @@ func _init() -> void:
 	ModLoaderMod.install_script_extension(mod_dir_path.plus_file("extensions/enemy_laser_follow_safe_source.gd"))
 
 
+func _get_active_mod_ids() -> Array:
+	var ids = []
+	for mod_id in ModLoaderStore.mod_data.keys():
+		var data = ModLoaderStore.mod_data[mod_id]
+		if data != null and data.is_active and data.is_loadable:
+			ids.append(str(mod_id))
+	return ids
 
 
 func _install_main_safe_pool_exit_extension() -> void:
@@ -130,6 +150,8 @@ func _install_player_local_outline_extension() -> void:
 		pass
 
 func _ready() -> void:
+	if _disabled_by_official_mod:
+		return
 	_install_enemy_evolution_extension()
 
 	# 子弹、命中、伤害跳字、死亡表现逐步改为 Host presentation event 驱动。
@@ -145,6 +167,7 @@ func _ready() -> void:
 	_add_script_node("BrotatoOnlinePlayerIdentityManager", "scripts/player_identity_manager.gd", true)
 	_add_upgrade_runtime_sync()
 	_add_menu_sync_manager()
+	_add_script_node("BrotatoOnlineShopDonate", "scripts/shop_donate_actions.gd", true)
 	_add_quick_chat_wheel_manager()
 	_add_online_input_manager()
 	_add_runtime_locator()

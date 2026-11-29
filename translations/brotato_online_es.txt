@@ -1,0 +1,15 @@
+key,text
+BO_DONATE_HINT_HOLD,Mantené {key} para donar a {name}
+BO_DONATE_HINT_BLOCKED,No podés donar a {name}: {reason}
+BO_DONATE_HINT_CYCLE,Tocá {key} para cambiar de jugador
+BO_DONATE_KEY_GAMEPAD,Select
+BO_DONATE_PLAYER,Jugador {n}
+BO_DONATE_REASON_NOT_ENOUGH_CURRENCY,no te alcanza
+BO_DONATE_REASON_UNSUPPORTED_ITEM,las armas meca todavía no se pueden donar
+BO_DONATE_REASON_ITEM_LIMIT,ya tiene el máximo de este ítem
+BO_DONATE_REASON_WEAPON_TIER,su personaje no puede usar armas de este tier
+BO_DONATE_REASON_NO_MELEE,su personaje no puede usar armas cuerpo a cuerpo
+BO_DONATE_REASON_NO_RANGED,su personaje no puede usar armas a distancia
+BO_DONATE_REASON_WEAPONS_LOCKED,tiene las armas bloqueadas
+BO_DONATE_REASON_NO_DUPLICATES,su personaje no puede repetir armas
+BO_DONATE_REASON_NO_WEAPON_SLOT,no tiene lugar para más armas

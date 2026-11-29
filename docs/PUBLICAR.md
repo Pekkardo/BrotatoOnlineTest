@@ -94,6 +94,12 @@ que estás suscrito: un zip copiado a otra carpeta no se carga.
 
 ## Descripción para la página del Workshop
 
+En la página del ítem, **Editar título y descripción** tiene un selector de idioma: se
+elige el idioma, se pega el texto y se guarda. Steam le muestra a cada persona la versión
+de su idioma, y la principal a los que no tienen una.
+
+### Español
+
 ```text
 [h1]Be My Saviour[/h1]
 Versión [b]no oficial[/b] de Brotato Online que agrega una opción para [b]donar ítems[/b] a otro jugador, desde la tienda (vos pagás y el ítem va al inventario de tu amigo) o desde las cajas de fin de oleada.
@@ -114,4 +120,52 @@ Versión [b]no oficial[/b] de Brotato Online que agrega una opción para [b]dona
 
 [h2]Créditos[/h2]
 Basado en Brotato Online de six666 ([url=https://steamcommunity.com/sharedfiles/filedetails/?id=3741034628]Workshop[/url], [url=https://github.com/xx666zz/BrotatoOnline]GitHub[/url]), con licencia GPL-3.0. El código fuente va incluido en el mod.
+```
+
+### English
+
+```text
+[h1]Be My Saviour[/h1]
+An [b]unofficial[/b] version of Brotato Online that lets you [b]give items[/b] to another player, from the shop (you pay and the item goes to your friend's inventory) or from the end-of-wave crates.
+
+[h2]How to use it[/h2]
+[list]
+[*]In the shop, with one of the items in your shop selected, hold [b]G[/b] (keyboard) or [b]Select/Back[/b] (controller).
+[*]At the end-of-wave crates, with a crate open, hold the same key: your friend gets the item and you move on to your next crate (you don't get the materials for recycling it).
+[*]With 3 or 4 players, a short tap changes who receives it.
+[*]The item hint shows who will get it, or why it can't be given (materials, weapon slots, character restrictions).
+[/list]
+
+[h2]Important[/h2]
+[list]
+[*]Disable the official Brotato Online: the two can't be active at the same time.
+[*]Every player in the match must use Be My Saviour, on the same version.
+[/list]
+
+[h2]Credits[/h2]
+Based on Brotato Online by six666 ([url=https://steamcommunity.com/sharedfiles/filedetails/?id=3741034628]Workshop[/url], [url=https://github.com/xx666zz/BrotatoOnline]GitHub[/url]), licensed under GPL-3.0. The source code is included in the mod.
+```
+
+### 中文（简体）
+
+```text
+[h1]Be My Saviour[/h1]
+这是 Brotato Online 的[b]非官方[/b]版本，新增了把[b]物品赠送[/b]给其他玩家的功能：可以在商店里赠送（由你付钱，物品进入队友的背包），也可以在波次结束时的宝箱里赠送。
+
+[h2]使用方法[/h2]
+[list]
+[*]在商店中选中你自己商店里的物品，按住 [b]G[/b]（键盘）或 [b]Select/Back[/b]（手柄）。
+[*]在波次结束的宝箱界面，打开宝箱后按住同一个键：队友获得该物品，你直接进入下一个宝箱（不会获得回收该物品的材料）。
+[*]3 或 4 名玩家时，短按一下可以切换赠送对象。
+[*]物品提示会显示要送给谁，或者为什么不能赠送（材料不足、武器栏已满、角色限制等）。
+[/list]
+
+[h2]注意[/h2]
+[list]
+[*]请先停用官方的 Brotato Online：两者不能同时启用。
+[*]同一局的所有玩家都必须使用 Be My Saviour，并且版本相同。
+[/list]
+
+[h2]致谢[/h2]
+基于 six666 的 Brotato Online（[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3741034628]创意工坊[/url]、[url=https://github.com/xx666zz/BrotatoOnline]GitHub[/url]），采用 GPL-3.0 许可证。Mod 中附带源代码。
 ```

@@ -9,7 +9,7 @@ Workshop, ver [PUBLICAR.md](PUBLICAR.md).
 - Fork de Brotato Online (upstream `xx666zz/BrotatoOnline`) con la opción **Donar**:
   pasarle a otro jugador un ítem de la tienda o de la caja de fin de oleada.
 - Publicado en el Steam Workshop como ítem `3847588431`, visibilidad "Solo amigos".
-  Última versión subida: `1.2.0`.
+  Última versión subida: `1.2.1`.
 - Rama de trabajo `donar-tienda`, creada desde `upstream/main`.
 - Protocolo de red propio `6.3.0-donar.3` (`scripts/protocol.gd`): solo se juntan
   jugadores con la misma versión del fork. Hay que subirlo cada vez que cambian los

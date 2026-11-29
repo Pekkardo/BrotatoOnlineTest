@@ -34,7 +34,8 @@ otro mod para el juego. El menú Mods muestra "Be My Saviour" con
 
 Controles: mantener **G** (teclado) o **Select/Back** (mando) 700 ms sobre un ítem de
 la tienda propia o con una caja abierta. Con 3 o 4 jugadores, un toque corto cambia el
-destinatario.
+destinatario. Las teclas son acciones del InputMap, una por dispositivo
+(`bo_donate_<dispositivo>`), que arma `scripts/donate_input.gd`.
 
 ### Tienda — `scripts/shop_donate_actions.gd`
 
@@ -136,6 +137,10 @@ El log del juego incluye el Steam ID de la cuenta: no pegarlo en issues ni PRs.
 - `Brotato.exe -s script.gd` con el pack real del juego rompe los autoloads del ModLoader
   (referencias cíclicas al parsear). Para ver UI del juego con el mod, montar el zip con
   `ProjectSettings.load_resource_pack` desde un script que no nombre autoloads.
+- El juego reconstruye el InputMap (`InputMap.load_from_globals()`) al abrir Opciones o
+  cambiar "movimiento con mando", y eso borra las acciones que agrega el mod. Por eso
+  `donate_input.gd` las revisa en cada cuadro. Si se crean una sola vez, Donar deja de
+  responder y el log se llena de `The InputMap action "bo_donate_6" doesn't exist`.
 - El código decompilado del juego no se commitea ni se publica.
 
 ## Límites conocidos

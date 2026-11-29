@@ -14,6 +14,7 @@ extends Node
 const Rules = preload("res://mods-unpacked/six666-BrotatoOnline/scripts/shop_donate_rules.gd")
 const CrateDonate = preload("res://mods-unpacked/six666-BrotatoOnline/scripts/crate_donate_actions.gd")
 const DonateHint = preload("res://mods-unpacked/six666-BrotatoOnline/scripts/donate_hint.gd")
+const DonateInput = preload("res://mods-unpacked/six666-BrotatoOnline/scripts/donate_input.gd")
 
 const ACTION = "shop_donate"
 const RECEIVE_DELTA = "shop_donate_receive"
@@ -27,15 +28,22 @@ const HINT_NODE_NAME = "BrotatoOnlineDonateHint"
 var _chosen_receiver = {}
 var _press_state = {}
 var _hold_bar = {}
-var _input_ready = false
+var _input_created = false
 var _crate = CrateDonate.new()
 var _hint = DonateHint.new()
+var _donate_input = DonateInput.new()
 
 
 func _ready() -> void:
 	_crate.donate = self
 	_hint.input_action = INPUT_ACTION
 	_hint.key_text = OS.get_scancode_string(DONATE_KEY)
+	_donate_input.base_action = INPUT_ACTION
+	_donate_input.key = DONATE_KEY
+	_donate_input.joy_button = DONATE_JOY_BUTTON
+	_donate_input.remap_end = CoopService.REMAP_END
+	_donate_input.keyboard_device = CoopService.KEYBOARD_REMAPPED_DEVICE_ID
+	_donate_input.gamepad_device = CoopService.GAMEPAD_REMAPPED_DEVICE_ID
 
 
 func is_action(action_type: String) -> bool:
@@ -92,39 +100,18 @@ func _get_hint_box(manager, scene: Node, donor: int, on_shop: bool):
 	return box if is_instance_valid(box) else null
 
 
-# Las acciones de input del coop son por dispositivo ("accion_<dispositivo>"). El juego
-# las copia al arrancar, antes de que exista el mod, así que las creamos con el mismo
-# esquema que InputService.
+# Se revisa en cada cuadro: el juego borra las acciones del mod cuando reconstruye el
+# InputMap (ver donate_input.gd).
 func _ensure_input_actions() -> void:
-	if _input_ready:
-		return
-	if not InputMap.has_action(INPUT_ACTION):
-		InputMap.add_action(INPUT_ACTION)
-		var key = InputEventKey.new()
-		key.scancode = DONATE_KEY
-		InputMap.action_add_event(INPUT_ACTION, key)
-		var joy = InputEventJoypadButton.new()
-		joy.button_index = DONATE_JOY_BUTTON
-		InputMap.action_add_event(INPUT_ACTION, joy)
-	for remapped_device in range(0, CoopService.REMAP_END):
-		var action_name = "%s_%d" % [INPUT_ACTION, remapped_device]
-		if InputMap.has_action(action_name):
-			continue
-		InputMap.add_action(action_name, 0.5)
-		var key_event = InputEventKey.new()
-		key_event.device = 0 if remapped_device == CoopService.KEYBOARD_REMAPPED_DEVICE_ID else remapped_device
-		key_event.scancode = DONATE_KEY
-		InputMap.action_add_event(action_name, key_event)
-		var joy_event = InputEventJoypadButton.new()
-		joy_event.device = 0 if remapped_device == CoopService.GAMEPAD_REMAPPED_DEVICE_ID else remapped_device
-		joy_event.button_index = DONATE_JOY_BUTTON
-		InputMap.action_add_event(action_name, joy_event)
-	_input_ready = true
+	var created = _donate_input.ensure()
+	if created > 0 and _input_created:
+		print("[BrotatoOnlineDonate] el juego reconstruyó las teclas: se volvieron a crear %d acciones de Donar" % created)
+	_input_created = true
 
 
 func _poll_donor_input(manager, scene: Node, donor: int, on_shop: bool) -> void:
 	var device = int(CoopService.get_remapped_player_device(donor))
-	var pressed = device >= 0 and Input.is_action_pressed("%s_%d" % [INPUT_ACTION, device]) and not _is_input_blocked(manager, scene)
+	var pressed = device >= 0 and Input.is_action_pressed(_donate_input.device_action(device)) and not _is_input_blocked(manager, scene)
 	var state = _press_state.get(donor, null)
 	if pressed:
 		if state == null:

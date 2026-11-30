@@ -873,6 +873,8 @@ func receive_run_page_action_sync(from_steam_id: String, message: Dictionary, se
 			applied = true
 	elif _is_crate_donate_action(action_type):
 		applied = _get_shop_donate_actions().get_crate_actions().apply(player_index, message) if _is_game_host() else true
+	elif _is_upgrade_donate_action(action_type):
+		applied = _get_shop_donate_actions().get_upgrade_actions().apply(player_index, message) if _is_game_host() else true
 	elif action_type == "shop_focus":
 		applied = _apply_shop_focus_visual_action(player_index, message)
 	elif action_type == "shop_buy":
@@ -8157,6 +8159,7 @@ func _is_mutating_run_page_action(action_type: String) -> bool:
 		"item_box_discard",
 		"item_box_ban",
 		"item_box_donate",
+		"upgrade_donate",
 		"shop_buy",
 		"shop_combine_weapon",
 		"shop_discard_weapon",
@@ -12035,6 +12038,11 @@ func _is_shop_donate_action(action_type: String) -> bool:
 func _is_crate_donate_action(action_type: String) -> bool:
 	var donate = _get_shop_donate_actions()
 	return donate != null and donate.get_crate_actions().is_action(action_type)
+
+
+func _is_upgrade_donate_action(action_type: String) -> bool:
+	var donate = _get_shop_donate_actions()
+	return donate != null and donate.get_upgrade_actions().is_action(action_type)
 
 func _append_item_variant_identity(state: Dictionary, data) -> void:
 	state["is_meca"] = bool(data.is_meca)

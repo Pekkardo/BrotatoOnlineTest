@@ -2,10 +2,11 @@ extends Reference
 
 # Package and wire versions are independent.
 const MOD_VERSION = "6.6.6"
-# Sufijo propio: la versión con "Donar" agrega las acciones shop_donate e
-# item_box_donate y no puede jugar contra el mod oficial ni contra versiones anteriores
-# de Donar; la comparación es por texto exacto y muestra el aviso de protocolo distinto.
-const NETWORK_PROTOCOL_VERSION = "6.3.0-donar.3"
+# Sufijo propio: la versión con "Donar" agrega las acciones shop_donate,
+# item_box_donate y upgrade_donate y no puede jugar contra el mod oficial ni contra
+# versiones anteriores de Donar; la comparación es por texto exacto y muestra el aviso
+# de protocolo distinto.
+const NETWORK_PROTOCOL_VERSION = "6.3.0-donar.4"
 const LAN_PROTOCOL_VERSION = 4
 const DISCOVERY_PROTOCOL_VERSION = 2
 

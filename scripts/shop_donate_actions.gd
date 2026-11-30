@@ -5,14 +5,16 @@ extends Node
 # donante, equipa al receptor) y reenvía a todos el estado de los dos jugadores por el
 # mismo circuito de acciones de tienda de menu_sync_manager.gd. Sin sesión online
 # funciona igual en el coop local. Las cajas de fin de oleada están en
-# crate_donate_actions.gd, que usa los mismos controles y textos.
+# crate_donate_actions.gd y las mejoras de subida de nivel en upgrade_donate_actions.gd;
+# los dos usan los mismos controles y textos.
 #
 # Controles: mantener G (teclado) o Select/Back (mando) sobre un ítem de la tienda
-# propia, o con una caja abierta, lo dona. Con 3 o 4 jugadores, un toque corto cambia
+# propia, con una caja abierta o sobre una mejora de nivel, la dona. Con 3 o 4 jugadores, un toque corto cambia
 # el destinatario.
 
 const Rules = preload("res://mods-unpacked/six666-BrotatoOnline/scripts/shop_donate_rules.gd")
 const CrateDonate = preload("res://mods-unpacked/six666-BrotatoOnline/scripts/crate_donate_actions.gd")
+const UpgradeDonate = preload("res://mods-unpacked/six666-BrotatoOnline/scripts/upgrade_donate_actions.gd")
 const DonateHint = preload("res://mods-unpacked/six666-BrotatoOnline/scripts/donate_hint.gd")
 const DonateInput = preload("res://mods-unpacked/six666-BrotatoOnline/scripts/donate_input.gd")
 
@@ -30,12 +32,14 @@ var _press_state = {}
 var _hold_bar = {}
 var _input_created = false
 var _crate = CrateDonate.new()
+var _upgrade = UpgradeDonate.new()
 var _hint = DonateHint.new()
 var _donate_input = DonateInput.new()
 
 
 func _ready() -> void:
 	_crate.donate = self
+	_upgrade.donate = self
 	_hint.input_action = INPUT_ACTION
 	_hint.key_text = OS.get_scancode_string(DONATE_KEY)
 	_donate_input.base_action = INPUT_ACTION
@@ -54,6 +58,22 @@ func get_crate_actions():
 	return _crate
 
 
+func get_upgrade_actions():
+	return _upgrade
+
+
+# En la pantalla de progresión el mismo panel muestra mejoras o cajas: la tecla y la
+# barra van al módulo de lo que se ve.
+func _get_progression_actions(manager, donor: int):
+	return _upgrade if _upgrade.is_showing_upgrades(manager, donor) else _crate
+
+
+func _refresh_progression_hints(manager, donor: int, force: bool = false) -> void:
+	# Los dos: cada aviso se oculta solo cuando su página no está activa.
+	_crate.refresh_hint(manager, donor, _get_receiver(donor), force)
+	_upgrade.refresh_hint(manager, donor, _get_receiver(donor), force)
+
+
 func _process(_delta: float) -> void:
 	var manager = _get_manager()
 	if manager == null:
@@ -69,7 +89,7 @@ func _process(_delta: float) -> void:
 		var index = int(donor)
 		_poll_donor_input(manager, scene, index, on_shop)
 		if not on_shop:
-			_crate.refresh_hint(manager, index, _get_receiver(index))
+			_refresh_progression_hints(manager, index)
 		_update_hold_bar(manager, scene, index, on_shop)
 
 
@@ -92,7 +112,7 @@ func get_hold_progress(donor: int) -> float:
 
 func _get_hint_box(manager, scene: Node, donor: int, on_shop: bool):
 	if not on_shop:
-		return _crate.get_hint_box(manager, donor)
+		return _get_progression_actions(manager, donor).get_hint_box(manager, donor)
 	var popup = scene._get_item_popup(donor) if scene.has_method("_get_item_popup") else null
 	if not manager._is_live_ref(popup) or not popup.has_meta(HINT_META):
 		return null
@@ -121,7 +141,7 @@ func _poll_donor_input(manager, scene: Node, donor: int, on_shop: bool) -> void:
 			if on_shop:
 				_try_donate_focused(manager, scene, donor)
 			else:
-				_crate.try_donate(manager, donor, _get_receiver(donor))
+				_get_progression_actions(manager, donor).try_donate(manager, donor, _get_receiver(donor))
 		return
 	if state != null:
 		_press_state.erase(donor)
@@ -160,7 +180,7 @@ func _cycle_receiver(manager, scene: Node, donor: int, on_shop: bool) -> void:
 	if on_shop:
 		_refresh_focused_hint(manager, scene, donor)
 	else:
-		_crate.refresh_hint(manager, donor, _get_receiver(donor), true)
+		_refresh_progression_hints(manager, donor, true)
 
 
 func _get_receiver(donor: int) -> int:

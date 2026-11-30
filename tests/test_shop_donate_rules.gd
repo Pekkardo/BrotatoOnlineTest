@@ -148,3 +148,28 @@ func test_estado_del_receptor() -> void:
 	_eq(Rules.receiver_sync_mode({"type": "item", "my_id": ""}), Rules.RECEIVER_SYNC_FULL, "ítem sin id: inventario completo")
 	_eq(Rules.receiver_sync_mode({"type": "upgrade", "my_id": "upgrade_x"}), Rules.RECEIVER_SYNC_FULL, "mejora: no sale de la tienda")
 	_eq(Rules.receiver_sync_mode({"my_id": "item_x"}), Rules.RECEIVER_SYNC_FULL, "sin tipo: inventario completo")
+
+
+func _upgrade_page(overrides: Dictionary = {}) -> Dictionary:
+	var base = {"showing_upgrades": true, "button_pressed": false, "focused_index": 1}
+	for key in overrides.keys():
+		base[key] = overrides[key]
+	return base
+
+
+func test_mejora_de_nivel() -> void:
+	_eq(Rules.upgrade_block_reason(_upgrade_page()), Rules.ALLOWED, "mejora enfocada")
+	_eq(Rules.upgrade_block_reason(_upgrade_page({"focused_index": 0})), Rules.ALLOWED, "primera mejora")
+	_eq(Rules.upgrade_block_reason(_upgrade_page({"showing_upgrades": false})), Rules.REASON_INACTIVE_ITEM, "el panel muestra una caja")
+	_eq(Rules.upgrade_block_reason(_upgrade_page({"button_pressed": true})), Rules.REASON_INACTIVE_ITEM, "ya eligió y espera")
+	_eq(Rules.upgrade_block_reason(_upgrade_page({"focused_index": -1})), Rules.REASON_INACTIVE_ITEM, "foco en Rerollear")
+	_eq(Rules.upgrade_block_reason({}), Rules.REASON_INACTIVE_ITEM, "sin datos")
+
+
+func test_indice_de_mejora_enfocada() -> void:
+	_eq(Rules.upgrade_index_from_target("upgrade_0"), 0, "primera")
+	_eq(Rules.upgrade_index_from_target("upgrade_3"), 3, "cuarta")
+	_eq(Rules.upgrade_index_from_target("reroll"), -1, "botón de rerollear")
+	_eq(Rules.upgrade_index_from_target(""), -1, "sin foco")
+	_eq(Rules.upgrade_index_from_target("upgrade_"), -1, "sin número")
+	_eq(Rules.upgrade_index_from_target("upgrade_x"), -1, "número inválido")

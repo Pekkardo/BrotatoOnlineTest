@@ -7,11 +7,12 @@ Workshop, ver [PUBLICAR.md](PUBLICAR.md).
 ## Estado
 
 - Fork de Brotato Online (upstream `xx666zz/BrotatoOnline`) con la opción **Donar**:
-  pasarle a otro jugador un ítem de la tienda o de la caja de fin de oleada.
+  pasarle a otro jugador un ítem de la tienda, de la caja de fin de oleada o una mejora
+  de subida de nivel.
 - Publicado en el Steam Workshop como ítem `3847588431`, visibilidad "Solo amigos".
   Última versión subida: `1.2.1`.
 - Rama de trabajo `donar-tienda`, creada desde `upstream/main`.
-- Protocolo de red propio `6.3.0-donar.3` (`scripts/protocol.gd`): solo se juntan
+- Protocolo de red propio `6.3.0-donar.4` (`scripts/protocol.gd`): solo se juntan
   jugadores con la misma versión del fork. Hay que subirlo cada vez que cambian los
   mensajes de red.
 - Juego probado: Brotato 1.2.0.4 con ModLoader 6.3.0.
@@ -33,7 +34,7 @@ otro mod para el juego. El menú Mods muestra "Be My Saviour" con
 ## Cómo funciona Donar
 
 Controles: mantener **G** (teclado) o **Select/Back** (mando) 700 ms sobre un ítem de
-la tienda propia o con una caja abierta. Con 3 o 4 jugadores, un toque corto cambia el
+la tienda propia, con una caja abierta o sobre una mejora de nivel. Con 3 o 4 jugadores, un toque corto cambia el
 destinatario. Las teclas son acciones del InputMap, una por dispositivo
 (`bo_donate_<dispositivo>`), que arma `scripts/donate_input.gd`.
 
@@ -67,9 +68,24 @@ destinatario. Las teclas son acciones del InputMap, una por dispositivo
   la marca, refresca el panel del receptor (`after_item_added`). El inventario completo
   (`item_box_inventory_state`) solo va si el ítem no se puede repetir.
 
+### Mejoras de nivel — `scripts/upgrade_donate_actions.gd`
+
+- Acción `upgrade_donate` por `run_page_action_sync`, con el índice y el hash de la
+  mejora enfocada (`upgrade_index`, `upgrade_id_hash`), como `upgrade_select`.
+- El host le suma la mejora al receptor con `RunData.add_upgrade` (lo mismo que
+  `Main.on_upgrade_selected`) y avanza al donante por el mismo recorrido que Elegir pero
+  sin emitir `upgrade_selected`, que es la señal que le daría la mejora a él.
+- Igual que con las mejoras normales, no hay réplica en los clientes: ven el avance del
+  donante por el estado de progresión y los stats de los dos jugadores les llegan con la
+  sincronización de la tienda (el host los marca como modificados). En la oleada manda
+  el host.
+- El panel de progresión es el mismo para mejoras y cajas: `shop_donate_actions.gd`
+  manda la tecla al módulo de lo que se ve y refresca los dos avisos (cada uno se oculta
+  solo). El aviso de mejoras va debajo de Rerollear, dentro de `UpgradesContainer`.
+
 ### Reglas puras — `scripts/shop_donate_rules.gd`
 
-Motivos de bloqueo (tienda y cajas), destinatario siguiente, texto del aviso con el
+Motivos de bloqueo (tienda, cajas y mejoras), índice de la mejora enfocada, destinatario siguiente, texto del aviso con el
 marcador `{key}`, cuándo un aviso es largo y el avance de la barra de mantener. Es el
 único lugar con lógica sin dependencias del juego y está cubierto por tests.
 
@@ -92,10 +108,11 @@ marcador `{key}`, cuándo un aviso es largo y el avance de la barra de mantener.
 Tests GDScript, sin cargar el juego:
 
 ```powershell
-.\tests\run_tests.ps1
+python -I tests/run_tests.py
 ```
 
-Usa `$env:GODOT3` si está definido; si no, el `Brotato.exe` de Steam con un `.pck` vacío.
+`tests/run_tests.ps1` hace lo mismo si la política de ejecución deja correrlo. Usa
+`$env:GODOT3` si está definido; si no, el `Brotato.exe` de Steam con un `.pck` vacío.
 Los tests solo cargan scripts puros: no pueden usar autoloads del juego ni `preload` de
 `res://mods-unpacked`. Cada suite nueva se agrega a `SUITES` en `tests/run_tests.gd`.
 

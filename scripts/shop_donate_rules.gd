@@ -1,9 +1,10 @@
 extends Reference
 
 # Reglas puras de "Donar": deciden si un jugador puede comprarle a otro el ítem de su
-# tienda o pasarle el ítem de una caja de fin de oleada. No usan clases del juego
-# (RunData, Keys, etc.) para poder testearlas fuera de Brotato; shop_donate_actions.gd
-# y crate_donate_actions.gd arman los datos de entrada.
+# tienda, pasarle el ítem de una caja de fin de oleada o la mejora de subida de nivel.
+# No usan clases del juego (RunData, Keys, etc.) para poder testearlas fuera de Brotato;
+# shop_donate_actions.gd, crate_donate_actions.gd y upgrade_donate_actions.gd arman los
+# datos de entrada.
 
 const ALLOWED = ""
 const REASON_NO_RECEIVER = "no_receiver"
@@ -66,6 +67,30 @@ static func crate_block_reason(crate: Dictionary) -> String:
 	if bool(crate.get("needs_effect_choice", false)):
 		return REASON_UNSUPPORTED_ITEM
 	return ALLOWED
+
+
+# Mejora de subida de nivel: se dona la que el donante tiene enfocada en su panel.
+# page: {"showing_upgrades": bool, "button_pressed": bool, "focused_index": int (-1 sin mejora enfocada)}
+static func upgrade_block_reason(page: Dictionary) -> String:
+	if not bool(page.get("showing_upgrades", false)) or bool(page.get("button_pressed", false)):
+		return REASON_INACTIVE_ITEM
+	if int(page.get("focused_index", -1)) < 0:
+		return REASON_INACTIVE_ITEM
+	return ALLOWED
+
+
+const UPGRADE_TARGET_PREFIX = "upgrade_"
+
+
+# Índice de la mejora a partir del foco del panel ("upgrade_2" -> 2); -1 si el foco no
+# está en una mejora (por ejemplo, en Rerollear).
+static func upgrade_index_from_target(target: String) -> int:
+	if not target.begins_with(UPGRADE_TARGET_PREFIX):
+		return -1
+	var raw = target.substr(UPGRADE_TARGET_PREFIX.length())
+	if raw == "" or not raw.is_valid_integer():
+		return -1
+	return int(raw)
 
 
 static func item_block_reason(remaining_max_count: int) -> String:

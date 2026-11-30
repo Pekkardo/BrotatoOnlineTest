@@ -11,12 +11,16 @@ extends Node
 # Controles: mantener G (teclado) o Select/Back (mando) sobre un ítem de la tienda
 # propia, con una caja abierta o sobre una mejora de nivel, la dona. Con 3 o 4 jugadores, un toque corto cambia
 # el destinatario.
+#
+# Cada jugador puede apagar sus donaciones por pantalla (donate_settings.gd) desde el
+# menú "Ajustes de mods" de We Share Everything: este nodo es el que aporta la sección.
 
 const Rules = preload("res://mods-unpacked/six666-BrotatoOnline/scripts/shop_donate_rules.gd")
 const CrateDonate = preload("res://mods-unpacked/six666-BrotatoOnline/scripts/crate_donate_actions.gd")
 const UpgradeDonate = preload("res://mods-unpacked/six666-BrotatoOnline/scripts/upgrade_donate_actions.gd")
 const DonateHint = preload("res://mods-unpacked/six666-BrotatoOnline/scripts/donate_hint.gd")
 const DonateInput = preload("res://mods-unpacked/six666-BrotatoOnline/scripts/donate_input.gd")
+const DonateSettings = preload("res://mods-unpacked/six666-BrotatoOnline/scripts/donate_settings.gd")
 
 const ACTION = "shop_donate"
 const RECEIVE_DELTA = "shop_donate_receive"
@@ -26,6 +30,10 @@ const DONATE_JOY_BUTTON = JOY_SELECT
 const HOLD_MSEC = 700
 const HINT_META = "bo_donate_hint"
 const HINT_NODE_NAME = "BrotatoOnlineDonateHint"
+const SETTINGS_PATH = "user://be_my_saviour.cfg"
+const SETTINGS_SECTION = "donate"
+# Grupo del menú "Ajustes de mods" de We Share Everything (mod_settings_rules.gd).
+const SETTINGS_PROVIDER_GROUP = "mod_settings_provider"
 
 var _chosen_receiver = {}
 var _press_state = {}
@@ -35,9 +43,12 @@ var _crate = CrateDonate.new()
 var _upgrade = UpgradeDonate.new()
 var _hint = DonateHint.new()
 var _donate_input = DonateInput.new()
+var _settings = DonateSettings.defaults()
 
 
 func _ready() -> void:
+	_load_settings()
+	add_to_group(SETTINGS_PROVIDER_GROUP)
 	_crate.donate = self
 	_upgrade.donate = self
 	_hint.input_action = INPUT_ACTION
@@ -69,9 +80,65 @@ func _get_progression_actions(manager, donor: int):
 
 
 func _refresh_progression_hints(manager, donor: int, force: bool = false) -> void:
-	# Los dos: cada aviso se oculta solo cuando su página no está activa.
-	_crate.refresh_hint(manager, donor, _get_receiver(donor), force)
-	_upgrade.refresh_hint(manager, donor, _get_receiver(donor), force)
+	# Los dos: cada aviso se oculta solo cuando su página no está activa, o si el
+	# jugador apagó Donar ahí.
+	for module in [_crate, _upgrade]:
+		if is_context_enabled(_context_of(module)):
+			module.refresh_hint(manager, donor, _get_receiver(donor), force)
+		else:
+			var box = module.get_hint_box(manager, donor)
+			if box != null:
+				hide_hint_box(box)
+
+
+func _context_of(module) -> String:
+	return DonateSettings.CONTEXT_UPGRADE if module == _upgrade else DonateSettings.CONTEXT_CRATE
+
+
+# --- Ajustes ------------------------------------------------------------------------
+
+func is_context_enabled(context: String) -> bool:
+	return DonateSettings.is_enabled(_settings, context)
+
+
+# Contrato del menú "Ajustes de mods" de We Share Everything.
+func get_settings_section(_locale: String) -> Dictionary:
+	return DonateSettings.section(_settings, {
+		"title": _tr("BO_SETTINGS_TITLE"),
+		"description": _tr("BO_SETTINGS_DESCRIPTION"),
+		"shop": _tr("BO_SETTINGS_DONATE_SHOP"),
+		"crate": _tr("BO_SETTINGS_DONATE_CRATE"),
+		"upgrade": _tr("BO_SETTINGS_DONATE_UPGRADE"),
+		"note": _tr("BO_SETTINGS_NOTE")
+	})
+
+
+func set_setting(key: String, value) -> void:
+	var updated = DonateSettings.set_value(_settings, key, value)
+	if updated.hash() == _settings.hash():
+		return
+	_settings = updated
+	_save_settings()
+
+
+func _load_settings() -> void:
+	var file = ConfigFile.new()
+	if file.load(SETTINGS_PATH) != OK:
+		_settings = DonateSettings.defaults()
+		return
+	var raw = {}
+	for context in DonateSettings.CONTEXTS:
+		raw[context] = file.get_value(SETTINGS_SECTION, context, true)
+	_settings = DonateSettings.parse(raw)
+
+
+func _save_settings() -> void:
+	var file = ConfigFile.new()
+	for context in DonateSettings.CONTEXTS:
+		file.set_value(SETTINGS_SECTION, context, _settings[context])
+	var err = file.save(SETTINGS_PATH)
+	if err != OK:
+		push_warning("[BrotatoOnlineDonate] no se pudieron guardar los ajustes de Donar (error %d)" % err)
 
 
 func _process(_delta: float) -> void:
@@ -80,6 +147,10 @@ func _process(_delta: float) -> void:
 		return
 	var scene = get_tree().current_scene
 	var on_shop = manager._is_valid_shop_node(scene)
+	if on_shop and not is_context_enabled(DonateSettings.CONTEXT_SHOP):
+		_press_state.clear()
+		_hold_bar.clear()
+		return
 	if RunData.get_player_count() < 2 or not (on_shop or _crate.is_screen_active(manager)):
 		_press_state.clear()
 		_hold_bar.clear()
@@ -87,9 +158,13 @@ func _process(_delta: float) -> void:
 	_ensure_input_actions()
 	for donor in _get_local_donor_indices(manager):
 		var index = int(donor)
-		_poll_donor_input(manager, scene, index, on_shop)
 		if not on_shop:
 			_refresh_progression_hints(manager, index)
+			if not is_context_enabled(_context_of(_get_progression_actions(manager, index))):
+				_press_state.erase(index)
+				_hold_bar.erase(index)
+				continue
+		_poll_donor_input(manager, scene, index, on_shop)
 		_update_hold_bar(manager, scene, index, on_shop)
 
 
@@ -397,7 +472,7 @@ func refresh_hint(popup, shop_item) -> void:
 		return
 	var manager = _get_manager()
 	var donor = int(popup.player_index)
-	if manager == null or RunData.get_player_count() < 2 or not _get_local_donor_indices(manager).has(donor):
+	if manager == null or RunData.get_player_count() < 2 or not _get_local_donor_indices(manager).has(donor) or not is_context_enabled(DonateSettings.CONTEXT_SHOP):
 		_hint.hide_box(box)
 		return
 	var receiver = _get_receiver(donor)

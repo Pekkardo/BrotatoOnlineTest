@@ -194,3 +194,9 @@ BO_DONATE_REASON_NO_RANGED,their character can't use ranged weapons
 BO_DONATE_REASON_WEAPONS_LOCKED,their weapons are locked
 BO_DONATE_REASON_NO_DUPLICATES,their character can't have duplicate weapons
 BO_DONATE_REASON_NO_WEAPON_SLOT,they have no free weapon slot
+BO_SETTINGS_TITLE,Be My Saviour
+BO_SETTINGS_DESCRIPTION,Hold G or Select to give another player whatever you have focused. Choose where you want to be able to donate.
+BO_SETTINGS_DONATE_SHOP,Donate in the shop
+BO_SETTINGS_DONATE_CRATE,Donate crate items
+BO_SETTINGS_DONATE_UPGRADE,Donate level-up upgrades
+BO_SETTINGS_NOTE,Only affects your own donations: each player chooses theirs. Changes apply right away.

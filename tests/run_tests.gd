@@ -10,7 +10,8 @@ const SUITES = [
 	["test_fork_guard.gd", "../scripts/fork_guard.gd"],
 	["test_key_icon_blank.gd", "../scripts/key_icon_blank.gd"],
 	["test_mod_display_name.gd", "../scripts/mod_display_name.gd"],
-	["test_donate_input.gd", "../scripts/donate_input.gd"]
+	["test_donate_input.gd", "../scripts/donate_input.gd"],
+	["test_donate_settings.gd", "../scripts/donate_settings.gd"]
 ]
 
 

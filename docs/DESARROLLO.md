@@ -83,6 +83,17 @@ destinatario. Las teclas son acciones del InputMap, una por dispositivo
   manda la tecla al módulo de lo que se ve y refresca los dos avisos (cada uno se oculta
   solo). El aviso de mejoras va debajo de Rerollear, dentro de `UpgradesContainer`.
 
+### Ajustes — `scripts/donate_settings.gd`
+
+- Cada jugador elige dónde puede donar: tienda, cajas y mejoras de nivel (todo prendido
+  por defecto). Se guarda en `user://be_my_saviour.cfg` y solo apaga las donaciones
+  propias: el host no lo revisa al aplicar la de otro jugador.
+- Se cambia desde el menú "Ajustes de mods" de We Share Everything: el nodo
+  `BrotatoOnlineShopDonate` está en el grupo `mod_settings_provider` y cumple el contrato
+  de `mod_settings_rules.gd` de ese mod (`get_settings_section`, `set_setting`). Sin WSE
+  no hay menú y vale lo guardado.
+- Con una pantalla apagada no se lee la tecla ni se muestra el aviso ahí.
+
 ### Reglas puras — `scripts/shop_donate_rules.gd`
 
 Motivos de bloqueo (tienda, cajas y mejoras), índice de la mejora enfocada, destinatario siguiente, texto del aviso con el

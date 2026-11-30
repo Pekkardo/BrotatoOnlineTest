@@ -13,3 +13,9 @@ BO_DONATE_REASON_NO_RANGED,su personaje no puede usar armas a distancia
 BO_DONATE_REASON_WEAPONS_LOCKED,tiene las armas bloqueadas
 BO_DONATE_REASON_NO_DUPLICATES,su personaje no puede repetir armas
 BO_DONATE_REASON_NO_WEAPON_SLOT,no tiene lugar para más armas
+BO_SETTINGS_TITLE,Be My Saviour
+BO_SETTINGS_DESCRIPTION,Mantené G o Select para pasarle a otro jugador lo que tenés enfocado. Elegí dónde querés poder donar.
+BO_SETTINGS_DONATE_SHOP,Donar en la tienda
+BO_SETTINGS_DONATE_CRATE,Donar ítems de las cajas
+BO_SETTINGS_DONATE_UPGRADE,Donar mejoras de nivel
+BO_SETTINGS_NOTE,Solo afecta tus donaciones: cada jugador elige las suyas. El cambio rige al instante.
